@@ -1,0 +1,51 @@
+{
+  "schema": "icdu-profile/1",
+  "id": "b737-wt",
+  "name": "Boeing 737 MAX",
+  "version": "1.0.0",
+  "author": "iCDU",
+  "match": {
+    "simObject": [
+      "asobo_b737max"
+    ],
+    "titleWords": [
+      "737",
+      "B737",
+      "B38M"
+    ]
+  },
+  "layout": "b737-cdu",
+  "screen": {
+    "source": "integration",
+    "integration": "wt-fmc"
+  },
+  "controls": {
+    "transport": "input",
+    "namespace": "FMC_EV_",
+    "letters": "FMC_EV_{key}_1",
+    "lsk": "FMC_EV_{side}{n}_1",
+    "keys": {
+      "INIT": "FMC_EV_INIT_1",
+      "RTE": "FMC_EV_RTE_1",
+      "DEPARR": "FMC_EV_DEPARR_1",
+      "ATC": "FMC_EV_ATC_1",
+      "VNAV": "FMC_EV_VNAV_1",
+      "FIX": "FMC_EV_FIX_1",
+      "LEGS": "FMC_EV_LEGS_1",
+      "HOLD": "FMC_EV_HOLD_1",
+      "FMCCOMM": "FMC_EV_FMCCOM_1",
+      "PROG": "FMC_EV_PROG_1",
+      "MENU": "FMC_EV_MENU_1",
+      "N1LIMIT": "FMC_EV_N1LIMIT_1",
+      "PREVPAGE": "FMC_EV_PREVPAGE_1",
+      "NEXTPAGE": "FMC_EV_NEXTPAGE_1",
+      "EXEC": "FMC_EV_EXEC_1",
+      "CLR": "FMC_EV_CLR_1",
+      "DEL": "FMC_EV_DEL_1",
+      "SP": "FMC_EV_SP_1",
+      "DOT": "FMC_EV_DOT_1",
+      "DIV": "FMC_EV_DIV_1",
+      "PLUSMINUS": "FMC_EV_PLUSMINUS_1"
+    }
+  }
+}

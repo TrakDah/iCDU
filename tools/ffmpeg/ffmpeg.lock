@@ -1,0 +1,9 @@
+# Locked FFmpeg for iCDU (sprint 01, IC-05). Change only deliberately; rebuild and run the video test after a change.
+# A commit on FFmpeg's master (2026-12-14), the same source as the reference build (gyan.dev 2026-12-14-git-60a52807d7)
+# the video chain was verified with. Release 9.1 is not enough: its gfxcapture lacks dup_frames (9627f9767827, 2026-10-24)
+# and then delivers no frames from a window whose content does not change.
+FFMPEG_REPO=https://git.ffmpeg.org/ffmpeg.git
+FFMPEG_COMMIT=60a52807d7a12fa69c6780e91aefefb417e5240d
+FFMPEG_NAME=ffmpeg-git-60a52807d7
+MSYS2_URL=https://repo.msys2.org/distrib/x86_64/msys2-base-x86_64-20261216.tar.xz
+MSYS2_SHA256=4fc0648206189b7a97146dcd52ab305e26f64475910d7933f2e905d3d5c2b702

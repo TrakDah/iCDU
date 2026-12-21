@@ -1,0 +1,19 @@
+{
+  "dependencies": [],
+  "content_type": "MISC",
+  "title": "iCDU - aircraft CDU on iPad",
+  "manufacturer": "",
+  "creator": "iCDU",
+  "package_version": "1.0.0",
+  "minimum_game_version": "1.37.19",
+  "release_notes": {
+    "neutral": {
+      "LastUpdate": "",
+      "OlderHistory": ""
+    }
+  },
+  "globally_overriden_base_sim_files": [
+    "html_ui\\JS\\dataStorage.js",
+    "html_ui/JS/dataStorage.js"
+  ]
+}

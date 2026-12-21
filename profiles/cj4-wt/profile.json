@@ -1,0 +1,47 @@
+{
+  "schema": "icdu-profile/1",
+  "id": "cj4-wt",
+  "name": "Citation CJ4",
+  "version": "1.0.0",
+  "author": "iCDU",
+  "match": {
+    "simObject": [
+      "asobo_cj4"
+    ],
+    "titleWords": [
+      "CJ4"
+    ]
+  },
+  "layout": "cj4-fmc",
+  "screen": {
+    "source": "integration",
+    "integration": "wt-fmc"
+  },
+  "controls": {
+    "transport": "input",
+    "namespace": "FMC_CJ4_1_",
+    "integrationKeys": "wt-cj4-fmc",
+    "letters": "FMC_CJ4_1_KEYBOARD_{key}",
+    "lsk": "FMC_CJ4_1_SOFTKEY_{side}_{n}",
+    "keys": {
+      "TUN": "FMC_CJ4_1_BUTTON_TUN",
+      "DIR": "FMC_CJ4_1_BUTTON_DIR",
+      "FPLN": "FMC_CJ4_1_BUTTON_FPLN",
+      "LEGS": "FMC_CJ4_1_BUTTON_LEGS",
+      "DEPARR": "FMC_CJ4_1_BUTTON_DEPARR",
+      "PERF": "FMC_CJ4_1_BUTTON_PERF",
+      "MFDMENU": "FMC_CJ4_1_BUTTON_DSPL_MENU",
+      "MFDADV": "FMC_CJ4_1_BUTTON_MFD_ADV",
+      "MFDDATA": "FMC_CJ4_1_BUTTON_MFD_DATA",
+      "IDX": "FMC_CJ4_1_BUTTON_IDX",
+      "MSG": "FMC_CJ4_1_BUTTON_MSG",
+      "EXEC": "FMC_CJ4_1_BUTTON_EXEC",
+      "PREVPAGE": "FMC_CJ4_1_BUTTON_PREVPAGE",
+      "NEXTPAGE": "FMC_CJ4_1_BUTTON_NEXTPAGE",
+      "SP": "FMC_CJ4_1_BUTTON_SP",
+      "DIV": "FMC_CJ4_1_BUTTON_DIV",
+      "DOT": "FMC_CJ4_1_BUTTON_DOT",
+      "PLUSMINUS": "FMC_CJ4_1_BUTTON_PLUSMINUS"
+    }
+  }
+}

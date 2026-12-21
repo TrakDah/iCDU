@@ -1,0 +1,308 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Follows the popped-out MCDU window (iniBuilds); Lock/Hide on the iPad. Only parks after Hide.
+// (Original idea 2026-12-18: park the window outside the desktop like Helios virtual viewports. 2026-12-21: never touch
+// windows automatically, pilots have instruments on external screens; Hide/Reveal on the iPad.) Windows Graphics
+// Capture captures the window wherever it is [OK 2026-12-18], but not if it is minimised. No native module:
+// a PowerShell process stays running and checks once a second.
+import { spawn, spawnSync } from 'node:child_process';
+
+// The window's outer size when it is parked. The MCDU screen is about 1.12:1 (443x396 in the sim); MSFS fills the rest
+// with black if the ratio does not match; Select gives the window the MCDU's size.
+export const PARK_SIZE = { w: 680, h: 640 };
+
+/** The PowerShell script (IC-03, 2026-12-21). All iniBuilds popouts are called WASMINSTRUMENT [OK 2026-12-21,
+ * A330: MCDU and PFD had the same title, class and style], so the user chooses with Lock on the iPad.
+ *  - mode 'latest' (unlocked): follow the most recently popped-out candidate; if it closes, the latest remaining one is followed.
+ *  - mode 'lock': only the window cur; all others are ignored. If it closes, "lost:N" is written and nothing else is captured.
+ *  - mode 'wait' (after a locked window closed): capture no existing window, only a new popout.
+ * hide (only with lock): park the window off screen. Without hide no window is touched (instruments on external screens).
+ * Writes "hwnd:N" (0 = none), "orig:x,y,w,h" (outer size before parking), "x,y,w,h" (the client area) and "none". */
+// owned/processes (the popout type in src/profiles/registry.js): only windows owned by another window and belonging to
+// the simulator's process are captured, regardless of title (Sprint 01B M4, docs/architecture.md section 9).
+export function parkScript({ className = 'AceApp', title, w = PARK_SIZE.w, h = PARK_SIZE.h, mode = 'latest', hide = false, cur = 0, owned = false, processes = [] }) {
+  const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
+  if (!['latest', 'lock', 'wait'].includes(mode)) mode = 'latest';
+  return `
+$ErrorActionPreference = 'Stop'
+Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+public static class MsfsCduWin {
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
+  [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+  [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr h, uint cmd);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+  public struct RECT { public int L, T, R, B; }
+}
+'@
+function Out($t) { [Console]::Out.WriteLine($t); [Console]::Out.Flush() }
+$owned = $${owned ? 'true' : 'false'}
+$allowed = @(${processes.map(q).join(', ')})
+$procOk = @{}
+# $pid is reserved in PowerShell (and variable names are case-insensitive): hence $wp and $cand.
+function Test-Popout($cand) {
+  if ($owned -and [MsfsCduWin]::GetWindow($cand, 4) -eq [IntPtr]::Zero) { return $false }   # GW_OWNER
+  if ($allowed.Count -eq 0) { return $true }
+  $wp = [uint32]0; [void][MsfsCduWin]::GetWindowThreadProcessId($cand, [ref]$wp)
+  if (-not $procOk.ContainsKey($wp)) { $n = (Get-Process -Id $wp -ErrorAction SilentlyContinue).ProcessName; $procOk[$wp] = ($allowed -contains $n) }
+  return $procOk[$wp]
+}
+$mode = '${mode}'
+$hide = $${hide && mode === 'lock' ? 'true' : 'false'}
+$known = @(); $first = $true; $cur = [int64]${Number(cur) || 0}; $sent = -1; $last = ''; $parked = 0
+while ($true) {
+  $now = @(); $p = [IntPtr]::Zero
+  do { $p = [MsfsCduWin]::FindWindowEx([IntPtr]::Zero, $p, ${q(className)}, ${q(title)}); if ($p -ne [IntPtr]::Zero -and (Test-Popout $p)) { $now += [int64]$p } } while ($p -ne [IntPtr]::Zero)
+  $new = if ($first) { @() } else { @($now | Where-Object { $known -notcontains $_ }) }
+  $known = @($known | Where-Object { $now -contains $_ }) + @($now | Where-Object { $known -notcontains $_ })
+  if ($mode -eq 'lock') {
+    if ($cur -ne 0 -and $now -notcontains $cur) { Out "lost:$cur"; $cur = 0 }   # waiting state: nothing else is captured
+  } elseif ($new.Count) { $cur = $new[-1] }
+  elseif ($now -notcontains $cur) { $cur = if ($mode -eq 'latest' -and $known.Count) { $known[-1] } else { 0 } }
+  $first = $false
+  if ($cur -ne $sent) { $sent = $cur; $last = ''; Out "hwnd:$cur" }
+  if ($cur -eq 0) { $s = 'none' } else {
+    $hw = [IntPtr]$cur
+    if ([MsfsCduWin]::IsIconic($hw)) { [void][MsfsCduWin]::ShowWindow($hw, 4) }   # minimised = no image: restore
+    $r = New-Object MsfsCduWin+RECT; [void][MsfsCduWin]::GetWindowRect($hw, [ref]$r)
+    if ($hide) {
+      # Left of all screens (SM_XVIRTUALSCREEN). The size is kept (Select has already given it the MCDU size).
+      $x = [MsfsCduWin]::GetSystemMetrics(76) - ($r.R - $r.L) - 200
+      if ($parked -ne $cur) { $parked = $cur; Out "orig:$($r.L),$($r.T),$($r.R - $r.L),$($r.B - $r.T)" }
+      if ($r.L -ne $x -or $r.T -ne 100) { [void][MsfsCduWin]::SetWindowPos($hw, [IntPtr]::Zero, $x, 100, 0, 0, 0x15) }
+    }
+    $c = New-Object MsfsCduWin+RECT; [void][MsfsCduWin]::GetClientRect($hw, [ref]$c)
+    [void][MsfsCduWin]::GetWindowRect($hw, [ref]$r)
+    $s = "$($r.L),$($r.T),$($c.R),$($c.B)"
+  }
+  if ($s -ne $last) { Out $s; $last = $s }
+  Start-Sleep -Milliseconds 1000
+}
+`;
+}
+
+const WIN_TYPE = `Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+public static class MsfsCduWinR {
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+  [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
+  [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+}
+'@`;
+
+/** The MCDU popout's own content size in CSS pixels (the iniBuilds FMGS instrument: 450x400 [seen in the A330 2026-12-21]).
+ * Profiles can set popoutSize. */
+export const MCDU_SIZE = { w: 450, h: 400 };
+
+/** Script that gives ONE window (hwnd) a client area of w x h CSS pixels (times the window's DPI) without moving it.
+ * Writes "orig:x,y,w,h" (outer size before) and then "sized:..." or "none". With restore = {w,h} the outer
+ * size is set back instead (the position is kept). */
+// NOTE: PowerShell variables are case-insensitive: $h (the window) and $H (height) would be the same variable.
+export function sizeScript({ hwnd, w, h, restore = null }) {
+  return `Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+public static class MsfsCduWinS {
+  public struct R { public int L, T, Rt, B; }
+  [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out R r);
+  [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr c);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
+}
+'@
+[void][MsfsCduWinS]::SetProcessDpiAwarenessContext([IntPtr](-4))
+$h = [IntPtr][int64]${Number(hwnd)}
+if (-not [MsfsCduWinS]::IsWindow($h)) { 'none'; exit }
+$o = New-Object MsfsCduWinS+R; [void][MsfsCduWinS]::GetWindowRect($h, [ref]$o)
+$c = New-Object MsfsCduWinS+R; [void][MsfsCduWinS]::GetClientRect($h, [ref]$c)
+"orig:$($o.L),$($o.T),$($o.Rt - $o.L),$($o.B - $o.T)"
+${restore
+  ? `$nw = ${Number(restore.w)}; $nh = ${Number(restore.h)}`
+  : `$s = [MsfsCduWinS]::GetDpiForWindow($h) / 96.0; if ($s -le 0) { $s = 1 }
+$nw = [int][Math]::Round(${Number(w)} * $s) + ($o.Rt - $o.L) - $c.Rt; $nh = [int][Math]::Round(${Number(h)} * $s) + ($o.B - $o.T) - $c.B`}
+[void][MsfsCduWinS]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, $nw, $nh, 0x16)
+"sized:$($o.L),$($o.T),$nw,$nh"
+`;
+}
+
+/** Script that puts the window back: at the saved position (rect = {x,y,w,h} outer size), otherwise in the middle of the main screen.
+ * A saved position outside all screens counts as unknown: MSFS opens a new popout where the previous one was,
+ * so a popout can be born at our parking position [seen 2026-12-21] and Reveal would then put it back there.
+ * hwnd = exactly that window (Reveal/Unlock), otherwise the first one with the title. */
+export function restoreScript({ className = 'AceApp', title, hwnd = 0, rect = null, w = PARK_SIZE.w, h = PARK_SIZE.h }) {
+  const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
+  const center = `[int](([MsfsCduWinR]::GetSystemMetrics(0) - ${w}) / 2), [int](([MsfsCduWinR]::GetSystemMetrics(1) - ${h}) / 2), ${w}, ${h}`;
+  const pos = rect
+    ? `$vx = [MsfsCduWinR]::GetSystemMetrics(76); $vy = [MsfsCduWinR]::GetSystemMetrics(77); $vw = [MsfsCduWinR]::GetSystemMetrics(78); $vh = [MsfsCduWinR]::GetSystemMetrics(79)
+$on = (${rect.x} + ${rect.w}) -gt ($vx + 50) -and ${rect.x} -lt ($vx + $vw - 50) -and (${rect.y} + ${rect.h}) -gt ($vy + 50) -and ${rect.y} -lt ($vy + $vh - 50)
+$pos = if ($on) { @(${rect.x}, ${rect.y}, ${rect.w}, ${rect.h}) } else { @(${center}) }`
+    : `$pos = @(${center})`;
+  return `${WIN_TYPE}
+$h = ${hwnd ? `[IntPtr][int64]${Number(hwnd)}; if (-not [MsfsCduWinR]::IsWindow($h)) { $h = [IntPtr]::Zero }` : `[MsfsCduWinR]::FindWindow(${q(className)}, ${q(title)})`}
+${pos}
+if ($h -ne [IntPtr]::Zero) { [void][MsfsCduWinR]::SetWindowPos($h, [IntPtr]::Zero, $pos[0], $pos[1], $pos[2], $pos[3], 0x14); 'restored' } else { 'none' }
+`;
+}
+
+/** Runs a PowerShell script synchronously (on exit, and for MSFS-CDU.exe --restore-window). */
+export function runPowerShellSync(script) {
+  const enc = Buffer.from(script, 'utf16le').toString('base64');
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', enc], { windowsHide: true, encoding: 'utf8', timeout: 15000 });
+  return (r.stdout ?? '').trim();
+}
+
+/** Parses a line from the script. */
+export function parseWindowLine(line) {
+  const m = /^(-?\d+),(-?\d+),(\d+),(\d+)$/.exec(String(line).trim());
+  return m ? { x: +m[1], y: +m[2], w: +m[3], h: +m[4] } : null;
+}
+
+export class WindowKeeper {
+  /** Lock/Hide (IC-03, 2026-12-21). The state lives only here in the server (survives a reload of the iPad)
+   * and is never saved to disk: an HWND is only valid for that sim session, and a saved Hide must never move a
+   * new, unconfirmed window.
+   * @param {{ log: any, onChange: (win: {x,y,w,h}|null) => void, onHandle?: (hwnd: number|null) => void }} o */
+  constructor({ log, onChange, onHandle = () => {}, onResized = () => {} }) {
+    this.log = log; this.onChange = onChange; this.onHandle = onHandle; this.onResized = onResized;
+    this.proc = null; this.title = null; this.hwnd = null; this.orig = null;
+    this.mode = 'latest'; this.locked = false; this.hide = false;
+    this.size = MCDU_SIZE; this.preSelect = null;
+  }
+
+  /** Window title to watch (exact), or null to stop. New aircraft or new session: everything is reset. */
+  /** popout: the popout type from the profile ({ className, owned, processes }); without it all windows with the title are captured. */
+  watch(title, size = MCDU_SIZE, popout = null) {
+    this.size = size || MCDU_SIZE;
+    this.popout = popout;
+    if (title === this.title) return;
+    this.stop(); this.restoreHidden(); this.restoreSize();
+    this.title = title; this.setHandle(null); this.orig = null; this.preSelect = null;
+    this.mode = 'latest'; this.locked = false; this.hide = false;
+    if (title) this.start();
+  }
+
+  start() {
+    const pt = this.popout ?? {};
+    const script = parkScript({ title: this.title, mode: this.mode, hide: this.hide, cur: this.hwnd ?? 0,
+      className: pt.className ?? 'AceApp', owned: !!pt.owned, processes: pt.processes ?? [] });
+    const enc = Buffer.from(script, 'utf16le').toString('base64');
+    let proc;
+    try { proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', enc], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); }
+    catch (e) { this.log.warn(`Window: ${e.message}`); return; }
+    this.proc = proc;
+    let buf = '';
+    proc.stdout.on('data', (c) => {
+      buf += c; let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+        if (line.startsWith('hwnd:')) { const h = Number(line.slice(5)) || null; if (h !== this.hwnd) this.orig = null; this.setHandle(h); continue; }
+        if (line.startsWith('lost:')) { this.log.info(`Window: locked window ${line.slice(5)} closed, waiting for a new popout`); this.lost(); continue; }
+        if (line.startsWith('orig:')) { this.orig = parseWindowLine(line.slice(5)); this.log.info(`Window: ${line}`); continue; }
+        const win = parseWindowLine(line);
+        if (win || line === 'none') { this.log.info(`Window: ${line}`); this.onChange(win); }
+      }
+    });
+    let err = '';
+    proc.stderr.on('data', (c) => { err = (err + c).slice(-1000); });
+    proc.on('error', (e) => this.log.warn(`Window: ${e.message}`));
+    proc.on('exit', (code) => {
+      if (this.proc !== proc) return;
+      this.proc = null;
+      this.log.warn(`Window: watcher exited (${code}) ${err.trim().split('\n').pop() ?? ''}`);
+      this.retry = setTimeout(() => { if (!this.proc && this.title) this.start(); }, 10000);
+    });
+  }
+
+  stop() { clearTimeout(this.retry); const p = this.proc; this.proc = null; if (p) p.kill(); }
+
+  restart() { this.stop(); if (this.title) this.start(); }
+
+  setHandle(hwnd) {
+    if (hwnd === this.hwnd) return;
+    this.hwnd = hwnd; this.log.info(`Window: ${hwnd ? `following ${hwnd}` : 'no window'}`); this.onHandle(hwnd);
+  }
+
+  /** Select: bind the capture to the current window and give it the MCDU's own size (the position is kept), so that the image
+   * has no black borders. Unselect: put a parked window back, give it the size it had
+   * before Select and follow the latest popout. Only the selected window is changed, and only on a press. */
+  setLock(on) {
+    on = !!on;
+    if (on === this.locked) return true;
+    if (on) {
+      if (!this.hwnd) return false;
+      this.locked = true; this.mode = 'lock';
+      this.selectSize();
+    } else {
+      this.stop(); this.restoreHidden(); this.restoreSize();
+      this.locked = false; this.hide = false; this.mode = 'latest';
+    }
+    this.log.info(`Window: ${on ? `select ${this.hwnd}` : 'unselect'}`);
+    this.restart();
+    return true;
+  }
+
+  /** Hide: park the current window off screen (locks it automatically). Reveal: put it back where it
+   * was; the lock is kept. Never closes a window. */
+  setHide(on) {
+    on = !!on;
+    if (on === this.hide) return true;
+    if (on) {
+      if (!this.hwnd) return false;
+      if (!this.locked) this.selectSize();
+      this.locked = true; this.mode = 'lock'; this.hide = true;
+    } else {
+      this.stop(); this.restoreHidden(); this.hide = false;
+    }
+    this.log.info(`Window: ${on ? `hide ${this.hwnd}` : `reveal ${this.hwnd}`}`);
+    this.restart();
+    return true;
+  }
+
+  /** The locked window closed: waiting state. No existing window is captured, only a new popout. */
+  lost() {
+    this.locked = false; this.hide = false; this.orig = null; this.preSelect = null; this.mode = 'wait';
+    this.setHandle(null);
+    this.restart();
+  }
+
+  /** Put a parked window back (where it was, otherwise in the middle of the main screen). Synchronous. */
+  restoreHidden() {
+    const hwnd = this.hwnd;
+    if (!this.hide || !hwnd || !this.title) return;
+    try { this.log.info(`Window: restore ${hwnd} ${runPowerShellSync(restoreScript({ title: this.title, hwnd, rect: this.orig }))}`); } catch { /* the sim is gone */ }
+  }
+
+  /** Give the selected window the MCDU's size; remember the size before. Synchronous. */
+  selectSize() {
+    const hwnd = this.hwnd;
+    if (!hwnd) return;
+    try {
+      const out = runPowerShellSync(sizeScript({ hwnd, ...this.size }));
+      const orig = /orig:(\S+)/.exec(out), sized = /sized:(\S+)/.exec(out);
+      if (orig) this.preSelect = parseWindowLine(orig[1]);
+      if (sized) this.onResized();
+      this.log.info(`Window: size ${hwnd} ${orig?.[1] ?? '?'} -> ${sized?.[1] ?? 'none'}`);
+    } catch { /* the sim is gone */ }
+  }
+
+  /** Give the selected window back its size from before Select (the position is kept). Synchronous. */
+  restoreSize() {
+    const hwnd = this.hwnd, pre = this.preSelect;
+    this.preSelect = null;
+    if (!hwnd || !pre) return;
+    try {
+      const sized = /sized:(\S+)/.exec(runPowerShellSync(sizeScript({ hwnd, restore: pre })));
+      if (sized) this.onResized();
+      this.log.info(`Window: unsize ${hwnd} ${sized?.[1] ?? 'none'}`);
+    } catch { /* the sim is gone */ }
+  }
+
+  /** Exit: put a parked window and its size back. */
+  restore() { this.stop(); this.restoreHidden(); this.restoreSize(); }
+}

@@ -1,0 +1,20 @@
+{
+  "schema": "icdu-profile/1",
+  "id": "a320-ini",
+  "name": "iniBuilds A320neo V2",
+  "version": "1.0.0",
+  "author": "iCDU",
+  "extends": ".base/ini-airbus",
+  "match": {
+    "simObject": [
+      "microsoft-a320neo"
+    ],
+    "preset": [
+      "inibuilds/a20n",
+      "inibuilds/a20n_vip"
+    ],
+    "titleWords": [
+      "A320neo V2"
+    ]
+  }
+}

@@ -1,0 +1,113 @@
+iCDU - your aircraft's CDU on an iPad (Microsoft Flight Simulator 2024)
+========================================================================
+
+iCDU shows the aircraft's own CDU or MCDU on an iPad (or any tablet or browser) on your home network, and
+you can type on it. There is no flight management logic of its own: the keys press the aircraft's real CDU,
+and the screen is copied from it. iCDU is the product name; the program files are still called MSFS-CDU.
+
+Read DISCLAIMER.md before you install. iCDU is independent and not affiliated with Microsoft, Asobo or any
+aircraft developer.
+
+SUPPORTED AIRCRAFT
+iCDU recognises the aircraft by its SimObject folder and preset, not by the livery name, so every livery of a
+supported aircraft works. Each aircraft has a profile; the Profiles page shows which one is in use.
+
+  Aircraft                                        Screen   Status
+  Boeing 737 MAX (Working Title)                  text     verified
+  Boeing 747-8 (Working Title)                    text     verified
+  Boeing 787-10 (Working Title), HorizonSim 787-9 text     verified
+  Cessna Citation CJ4 (Working Title)             text     verified
+  FlyByWire A32NX                                 text     verified
+  iniBuilds A310                                  video    verified
+  iniBuilds A320neo V2 (A20N and VIP presets)     video    verified
+  iniBuilds A321LR                                video    verified
+  iniBuilds A330                                  video    verified
+  iniBuilds L-1011 TriStar (INS 1 + captain's PMS) text    experimental
+
+"text": the Community package reads the CDU text inside the sim and sends it to iCDU, which draws it.
+"video": the aircraft does not share its MCDU text, so iCDU films the popped-out MCDU window (see below).
+Keys always go straight to the aircraft through SimConnect.
+
+INSTALL
+1. Close the sim.
+2. Double-click Install.cmd. It first lists exactly what it will change, and changes nothing until you
+   type Y. Typing anything else cancels with nothing changed.
+   - iCDU (MSFS-CDU.exe) and its own ffmpeg go to %LOCALAPPDATA%\MSFS-CDU and start automatically with the
+     sim (one entry in exe.xml; a backup copy of exe.xml is made first).
+   - A small package goes to your Community folder (z-msfsdeck-cdu). It sends the CDU screen. It replaces two
+     shared simulator files with iCDU's own versions; see GLOBAL-OVERRIDES.md.
+   - An example aircraft profile and a guide go to %LOCALAPPDATA%\MSFS-CDU\user\profiles\.template.
+   - The administrator question is only for the firewall rule (TCP port 8095, Private networks only). You may
+     say no; Windows then asks the first time iCDU starts.
+   - Nothing is added to PATH. Everything that was changed is recorded in %LOCALAPPDATA%\MSFS-CDU\install.json.
+   At the end the installer shows the address to open on the iPad. If the PC has more than one network
+   (for example a VPN), it lists them all; use the one on the same router as the iPad.
+   To upgrade, run Install.cmd from the new version: logs, your profiles and your choices are kept.
+3. Start the sim and load a supported aircraft.
+
+NETWORK AND SAFETY
+The CDU page presses keys in your aircraft. Anyone who can open the page can do that too.
+- Use iCDU only on a trusted private home network: not on a guest, hotel or public Wi-Fi.
+- Never forward or open port 8095 to the internet (no port forwarding, no "DMZ" for this PC).
+- What iCDU does to limit this: it only answers devices with private (home network) addresses and refuses
+  everything else; the firewall rule allows TCP port 8095 on Private networks only; screens and scripts are
+  accepted only from the PC itself; changes on the Profiles page are only accepted from iCDU's own page.
+  There is no password: the network is the boundary.
+- iCDU has no telemetry and contacts no internet service.
+
+THE IPAD
+1. Same home network (router) as the PC. The PC can be on a cable.
+2. Open Safari at the address the installer showed, for example http://192.168.1.100:8095/
+   The address is also in the log (line "CDU: http://...").
+3. Share -> Add to Home Screen: the CDU then opens full screen.
+4. Settings -> Display & Brightness -> Auto-Lock: Never.
+
+VIDEO AIRCRAFT (iniBuilds A310, A320neo V2, A321LR, A330)
+1. In the cockpit, hold Right Alt and click the captain's MCDU screen. It opens in its own window.
+2. Leave that window open (do not minimize it). iCDU shows the window you popped out last.
+3. Two buttons under the screen control that window on the PC. iCDU only ever touches the one window you
+   chose with them, never any other window:
+   - Select window: keep showing this window even if you pop out others, and size it to the MCDU.
+     Tap again (Release window) to give it back its size and follow the window you pop out last.
+   - Hide on computer: move the window off your screen (iCDU still shows it; this also selects it).
+     Tap again (Show on computer) to put it back where it was.
+The keys work without a popped-out window. iniBuilds aircraft ignore MCDU keys while the sim is in Active Pause.
+Filming uses the ffmpeg.exe that comes with iCDU (in the ffmpeg folder); nothing else is needed.
+If iCDU stops while the window is hidden: double-click Restore-MCDU-window.cmd.
+
+AIRCRAFT PROFILES
+- Profiles page: tap the gear icon on the CDU page. It shows the loaded aircraft, the profile in use and any
+  problems, and lets you choose another profile for this aircraft (all liveries, or only this livery) or go back
+  to automatic.
+- Your own (community) profiles: copy %LOCALAPPDATA%\MSFS-CDU\user\profiles\.template to a new folder next to it
+  and edit profile.json; PROFILES.md in that folder explains every line. Changes are picked up without a restart.
+  An own profile is never used until you choose and approve it on the Profiles page. If its commands change
+  later, it is set aside until you approve it again. Your choices are kept in user\selection.json.
+- Personal adjustments of an official profile (for example the side-key alignment over the video picture, key
+  labels or press times): a file user\overrides\<profile id>.json. Only appearance and timing can be changed
+  there, never commands. See PROFILES.md.
+- Official profiles are in the program folder (profiles\) and are replaced on every upgrade; everything in user\
+  is yours and is never changed by the installer.
+
+UNINSTALL
+Double-click Uninstall.cmd (in %LOCALAPPDATA%\MSFS-CDU or in the downloaded folder). It lists what it will
+remove and asks first. The exe.xml entry, the Community package, the program files with logs, the example
+profile and the firewall rule are removed. Your own profiles and choices in %LOCALAPPDATA%\MSFS-CDU\user are
+kept; delete that folder yourself if you do not want them. Other add-ons, other exe.xml entries and the exe.xml
+backup copies are kept.
+
+TROUBLESHOOTING
+- Log file: %LOCALAPPDATA%\MSFS-CDU\logs\msfs-cdu.log
+- The keys work but the screen is empty (text aircraft): z-msfsdeck-cdu is missing from the Community folder,
+  or another web CDU package that replaces the same file is installed (only one at a time).
+- The screen is empty (video aircraft): pop out the captain's MCDU (Right Alt + click) and do not minimize it.
+- The page does not load on the iPad: make sure the iPad is not on a guest network, that Windows sees your
+  home network as a "Private network", and that you use the PC's address on that network (not a VPN address).
+- An own profile is not used: open the Profiles page; problems with a profile file are listed there with the
+  line number.
+
+FILES IN THIS PACKAGE
+README.txt (this file), DISCLAIMER.md, LICENSE (GPL-3.0), THIRD-PARTY-NOTICES.md and licenses\,
+GLOBAL-OVERRIDES.md, VERSION.txt, SHA256SUMS.txt (checksums of every file), Install.cmd, Uninstall.cmd,
+install.ps1, Restore-MCDU-window.cmd, MSFS-CDU.exe, ffmpeg\, profiles\, user-template\, z-msfsdeck-cdu\.
+The complete source code is published next to this package (MSFS-CDU-<version>-source.zip).

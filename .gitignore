@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+
+# Build output and release packages (npm run build / npm run release)
+dist/
+release/
+*.zip
+*.tar.xz
+*.blob
+
+# Locally built FFmpeg (tools/ffmpeg/build-ffmpeg.sh writes vendor/ffmpeg/)
+vendor/
+
+# Runtime data: logs and a user folder from running MSFS-CDU from the source tree
+logs/
+*.log
+*.log.old
+user/
+
+# Local copies of simulator originals for comparison tests (never committed: not ours to distribute)
+ref/
+*.orig.js
+
+# Secrets and local configuration
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+
+# Editors, OS and AI assistant files
+.vscode/
+.idea/
+*.swp
+*~
+.~lock.*#
+Thumbs.db
+desktop.ini
+.DS_Store
+.claude/
+CLAUDE.md
+CLAUDE.local.md

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!-- Compares the sim's Highlight.js (local copy in dist/ref, not part of the repo) with iCDU's own, picture by picture.
+     Open the file in a browser: left column = original, right = iCDU. ?impl=orig|own is used by the iframes. -->
+<html><head><meta charset="utf-8"><title>Highlight: original vs iCDU</title>
+<style>body{margin:0;background:#333;color:#ddd;font:13px sans-serif}iframe{border:0;width:420px;height:330px;background:#556}
+td{padding:4px;vertical-align:top}</style></head><body>
+<script>
+// Each case: [name, list of [attribute, value]] set in order (after 'background-opacity' 0.6 as the default).
+var SCEN = [
+  ['two separate', [['elements', '110 60 170 100;230 160 330 220'], ['active', 'true']]],
+  ['overlapping', [['elements', '110 60 220 140;180 110 300 200'], ['active', 'true']]],
+  ['ruta i ruta', [['elements', '110 60 330 240;150 100 200 140'], ['active', 'true']]],
+  ['tre i kedja + en inuti', [['elements', '110 60 200 120;180 100 280 170;260 150 380 230;200 170 240 200'], ['active', 'true']]],
+  ['klippt mot kanten', [['elements', '90 40 160 90;300 200 420 300'], ['active', 'true']]],
+  ['tom', [['elements', ''], ['active', 'true']]],
+  ['opacitet 0.15', [['background-opacity', '0.15'], ['elements', '150 100 250 180'], ['active', 'true']]],
+  ['opacitet 0.9', [['background-opacity', '0.9'], ['elements', '150 100 250 180'], ['active', 'true']]],
+  ['change while running (A -> B)', [['elements', '110 60 170 100'], ['active', 'true'], ['elements', '250 150 380 260;300 200 420 300']]],
+  ['opacity changed after activation', [['elements', '150 100 250 180'], ['active', 'true'], ['background-opacity', '0.85']]],
+  ['avaktiverad', [['elements', '150 100 250 180'], ['active', 'true'], ['active', 'false']]],
+  ['deactivated and active again', [['elements', '150 100 250 180'], ['active', 'true'], ['active', 'false'], ['elements', '120 80 200 140'], ['active', 'true']]]
+];
+var q = new URLSearchParams(location.search);
+if (q.get('impl')) {
+  window.Avionics = { SVG: { NS: 'http://www.w3.org/2000/svg' } };
+  window.diffAndSetAttribute = function (el, k, v) { if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
+  window.globalPanelData = { daInstruments: [{ vPosAndSize: { x: 100, y: 50, z: 400, w: 300 } }] };
+  document.write('<div style="position:absolute;inset:0;background:linear-gradient(45deg,#2a6,#36c)"></div>');
+  document.write('<scr' + 'ipt src="' + (q.get('impl') === 'orig'
+    ? '../dist/ref/v1-2-g8d57a57/z-msfsdeck-cdu/html_ui/Pages/VCockpit/Instruments/NavSystems/Shared/Templates/Highlight/Highlight.js'
+    : '../sim-package/z-msfsdeck-cdu/html_ui/Pages/VCockpit/Instruments/NavSystems/Shared/Templates/Highlight/Highlight.js') + '"></scr' + 'ipt>');
+  window.onload = function () {
+    var h = document.createElement('glasscockpit-highlight');
+    h.style.position = 'absolute'; h.style.left = 0; h.style.top = 0;
+    document.body.appendChild(h);
+    h.setAttribute('background-opacity', '0.6');
+    SCEN[+q.get('s')][1].forEach(function (op) { h.setAttribute(op[0], op[1]); });
+    var tag = document.createElement('div'); tag.style.cssText = 'position:absolute;right:4px;bottom:2px;color:#fff;font:12px sans-serif'; tag.textContent = 'fade: ' + h.classList.contains('fade'); document.body.appendChild(tag);
+  };
+} else {
+  var t = '<table><tr><td></td><td>original</td><td>iCDU</td></tr>';
+  SCEN.forEach(function (s, i) {
+    t += '<tr><td>' + s[0] + '</td><td><iframe src="?impl=orig&s=' + i + '"></iframe></td><td><iframe src="?impl=own&s=' + i + '"></iframe></td></tr>';
+  });
+  document.write(t + '</table>');
+}
+</script></body></html>

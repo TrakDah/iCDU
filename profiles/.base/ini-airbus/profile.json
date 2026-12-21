@@ -1,0 +1,51 @@
+{
+  "schema": "icdu-profile/1",
+  "id": "ini-airbus",
+  "name": "iniBuilds Airbus (base)",
+  "version": "1.0.0",
+  "author": "iCDU",
+  "layout": "airbus-mcdu",
+  "screen": {
+    "source": "video",
+    "popout": "msfs-wasm-instrument",
+    "popoutSize": {
+      "w": 450,
+      "h": 400
+    },
+    "lskLines": [
+      0.06,
+      0.055
+    ]
+  },
+  "controls": {
+    "transport": "lvar",
+    "namespace": "INI_MCDU1_",
+    "pressMs": 200,
+    "letters": "L:INI_MCDU1_{key}",
+    "lsk": "L:INI_MCDU1_LSK{n}{side}",
+    "keys": {
+      "DIR": "L:INI_MCDU1_DIR",
+      "PROG": "L:INI_MCDU1_PROG",
+      "PERF": "L:INI_MCDU1_PERF",
+      "INIT": "L:INI_MCDU1_INIT",
+      "DATA": "L:INI_MCDU1_DATA",
+      "FPLN": "L:INI_MCDU1_FPLAN",
+      "RADNAV": "L:INI_MCDU1_RADNAV",
+      "FUEL": "L:INI_MCDU1_FUEL",
+      "SEC": "L:INI_MCDU1_SEC",
+      "ATC": "L:INI_MCDU1_ATC",
+      "MENU": "L:INI_MCDU1_MENU",
+      "AIRPORT": "L:INI_MCDU1_AIRPORT",
+      "PREV": "L:INI_MCDU1_PREV",
+      "NEXT": "L:INI_MCDU1_NEXT",
+      "UP": "L:INI_MCDU1_UARROW",
+      "DOWN": "L:INI_MCDU1_DOWN",
+      "DOT": "L:INI_MCDU1_DECIMAL",
+      "PLUSMINUS": "L:INI_MCDU1_PLUS",
+      "DIV": "L:INI_MCDU1_SLASH",
+      "SP": "L:INI_MCDU1_SPACE",
+      "OVFY": "L:INI_MCDU1_OVERFLY",
+      "CLR": "L:INI_MCDU1_CLR"
+    }
+  }
+}

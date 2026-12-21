@@ -1,0 +1,25 @@
+{
+  "name": "msfs-cdu",
+  "version": "1.0.0-beta.2",
+  "description": "Remote CDU for MSFS 2024 on an iPad in the home network",
+  "type": "module",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/main.js",
+    "test": "node --test test/cdu.test.mjs test/datastorage.test.mjs test/highlight.test.mjs test/profiles.test.mjs test/commands.test.mjs test/identity.test.mjs test/popout.test.mjs test/selection.test.mjs test/m6.test.mjs test/installer-address.test.mjs test/video-clients.test.mjs",
+    "package": "node tools/cdu-package.mjs",
+    "build": "node tools/build-exe.mjs",
+    "release": "node tools/build-exe.mjs && node tools/release.mjs"
+  },
+  "dependencies": {
+    "node-simconnect": "^4.2.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "postject": "^1.0.0-alpha.6"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "schema": "icdu-profile/1",
+  "id": "b747-wt",
+  "name": "Boeing 747-8",
+  "version": "1.0.0",
+  "author": "iCDU",
+  "match": {
+    "simObject": [
+      "asobo_b747_8i"
+    ],
+    "titleWords": [
+      "747",
+      "B747",
+      "Boeing 747"
+    ]
+  },
+  "layout": "boeing-cdu",
+  "screen": {
+    "source": "integration",
+    "integration": "wt-cdu-747"
+  },
+  "controls": {
+    "transport": "input",
+    "namespace": "FMC_B747_1_",
+    "integrationKeys": "wt-cdu-747",
+    "letters": "FMC_B747_1_KEYBOARD_{key}",
+    "lsk": "FMC_B747_1_SOFTKEY_{side}_{n}",
+    "keys": {
+      "INIT": "FMC_B747_1_BUTTON_INIT",
+      "RTE": "FMC_B747_1_BUTTON_RTE",
+      "DEPARR": "FMC_B747_1_BUTTON_DEPARR",
+      "ATC": "FMC_B747_1_BUTTON_ATC",
+      "VNAV": "FMC_B747_1_BUTTON_VNAV",
+      "FIX": "FMC_B747_1_BUTTON_FIX",
+      "LEGS": "FMC_B747_1_BUTTON_LEGS",
+      "HOLD": "FMC_B747_1_BUTTON_HOLD",
+      "FMCCOMM": "FMC_B747_1_BUTTON_FMCCOMM",
+      "PROG": "FMC_B747_1_BUTTON_PROG",
+      "MENU": "FMC_B747_1_BUTTON_MENU",
+      "NAVRAD": "FMC_B747_1_BUTTON_NAVRAD",
+      "PREVPAGE": "FMC_B747_1_BUTTON_PREVPAGE",
+      "NEXTPAGE": "FMC_B747_1_BUTTON_NEXTPAGE",
+      "EXEC": "FMC_B747_1_BUTTON_EXEC",
+      "DEL": "FMC_B747_1_BUTTON_DEL",
+      "SP": "FMC_B747_1_BUTTON_SP",
+      "DOT": "FMC_B747_1_BUTTON_DOT",
+      "DIV": "FMC_B747_1_BUTTON_DIV",
+      "PLUSMINUS": "FMC_B747_1_BUTTON_PLUSMINUS"
+    }
+  }
+}

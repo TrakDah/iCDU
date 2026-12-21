@@ -1,0 +1,46 @@
+{
+  "schema": "icdu-profile/1",
+  "id": "l1011-ini",
+  "name": "iniBuilds L-1011 TriStar",
+  "version": "1.0.0",
+  "author": "iCDU",
+  "match": {
+    "simObject": [
+      "inibuilds-l1011"
+    ],
+    "preset": [
+      "inibuilds/*"
+    ],
+    "titleWords": [
+      "L1011",
+      "L-1011"
+    ]
+  },
+  "layout": "l1011-pms-ins",
+  "screen": {
+    "source": "integration",
+    "integration": "ini-l1011"
+  },
+  "controls": {
+    "transport": "integration",
+    "integrationKeys": "ini-l1011",
+    "namespace": "AIRLINER_INS_1_",
+    "rotaries": {
+      "INS_1_DISPLAY": {
+        "input": "AIRLINER_INS_1_ROTARY_MODE",
+        "min": 0,
+        "max": 8
+      },
+      "INS_1_AUTO": {
+        "input": "AIRLINER_INS_1_ROTARY_AUTO",
+        "min": 0,
+        "max": 2
+      },
+      "INS_1_WPT": {
+        "input": "AIRLINER_INS_1_ROTARY_WPT",
+        "min": 0,
+        "max": 9
+      }
+    }
+  }
+}

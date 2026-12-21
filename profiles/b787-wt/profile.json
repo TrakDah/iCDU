@@ -1,0 +1,39 @@
+{
+  "schema": "icdu-profile/1",
+  "id": "b787-wt",
+  "name": "Boeing 787",
+  "version": "1.0.0",
+  "author": "iCDU",
+  "match": {
+    "simObject": [
+      "Asobo_B787_10",
+      "HorizonSim_B787_9_TRENT"
+    ],
+    "titleWords": [
+      "787",
+      "B787"
+    ]
+  },
+  "layout": "b787-cdu",
+  "screen": {
+    "source": "integration",
+    "integration": "wt-787-mfd"
+  },
+  "controls": {
+    "transport": "input",
+    "namespace": "FMC_AS01B_1_",
+    "integrationKeys": "wt-787-mfd",
+    "letters": "FMC_AS01B_1_KEYBOARD_{key}",
+    "keys": {
+      "EXEC": "FMC_AS01B_1_BUTTON_EXEC",
+      "DEL": "FMC_AS01B_1_BUTTON_DEL",
+      "SP": "FMC_AS01B_1_BUTTON_SP",
+      "DOT": "FMC_AS01B_1_BUTTON_DOT",
+      "DIV": "FMC_AS01B_1_BUTTON_DIV",
+      "PLUSMINUS": "FMC_AS01B_1_BUTTON_PLUSMINUS",
+      "PREVPAGE": "FMC_AS01B_1_BUTTON_PREVPAGE",
+      "NEXTPAGE": "FMC_AS01B_1_BUTTON_NEXTPAGE",
+      "ENTER": "FMC_AS01B_1_BUTTON_ENTER"
+    }
+  }
+}

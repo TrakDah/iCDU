@@ -1,0 +1,19 @@
+{
+  "schema": "icdu-profile/1",
+  "id": "a321-ini",
+  "name": "iniBuilds A321LR",
+  "version": "1.0.0",
+  "author": "iCDU",
+  "extends": ".base/ini-airbus",
+  "match": {
+    "simObject": [
+      "microsoft-a321"
+    ],
+    "preset": [
+      "inibuilds/*"
+    ],
+    "titleWords": [
+      "A321"
+    ]
+  }
+}

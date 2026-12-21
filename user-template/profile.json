@@ -1,0 +1,92 @@
+// iCDU aircraft profile: an example to copy. See PROFILES.md in this folder.
+// Lines starting with // are comments; iCDU ignores them.
+//
+// How to use it:
+//   1. Copy this whole .template folder and give the copy a name WITHOUT a leading dot, e.g. my-a310.
+//   2. Change at least "id" and "name" below. Save. iCDU reads the change by itself.
+//   3. Open Profiles on the iPad, choose your profile for the aircraft and approve it.
+//
+// [free]     change as you like; no new approval is needed.
+// [approve]  changes what the keys send; iCDU stops using the profile until you approve it again.
+// [fixed]    do not change.
+{
+  // [fixed] The file format. Must be exactly this.
+  "schema": "icdu-profile/1",
+
+  // [free] Your profile's unique id: 2-40 characters, only lower-case a-z, digits 0-9 and "-".
+  //        It must not be the id of an official profile (a310-ini, b747-wt, ...).
+  //        A new id is a new profile: choose and approve it again on the Profiles page.
+  "id": "my-a310",
+
+  // [free] The name shown on the iPad.
+  "name": "My A310 (example)",
+  "version": "0.1.0",
+  "author": "you",
+
+  // [free] Which aircraft the profile is for. The Profiles page shows the loaded aircraft's SimObject
+  //        (its folder under SimObjects\Airplanes). Your profile is only suggested for these aircraft;
+  //        it is never used until you choose it.
+  //        Other keys: "preset": ["inibuilds/*"] (with simObject), "atcModel": ["A310"], "titleWords": ["A310"].
+  "match": {
+    "simObject": ["a310-300"]
+  },
+
+  // [approve] The key layout on the iPad. One of: airbus-mcdu, a310-mcdu, boeing-cdu, b737-cdu, b787-cdu,
+  //           cj4-fmc, l1011-pms-ins. It must fit the aircraft's CDU.
+  "layout": "a310-mcdu",
+
+  "screen": {
+    // [approve] "video" = a picture of the aircraft's own popped-out CDU window (iniBuilds aircraft).
+    "source": "video",
+    // [fixed] Which window to film: the simulator's popped-out instrument window.
+    "popout": "msfs-wasm-instrument",
+
+    // [free] The size iCDU gives the popped-out window when you press Select (pixels inside the frame).
+    "popoutSize": { "w": 450, "h": 400 },
+
+    // [free] Where the side keys line up with the text in the picture:
+    //        [top, bottom] margin as a share of the picture's height. Larger numbers move the keys closer together.
+    //        Change, save, reload the CDU page on the iPad to see it.
+    "lskLines": [0.094, 0.080]
+  },
+
+  "controls": {
+    // [approve] How keys reach the aircraft: "lvar" = it sets L-variables (L:...).
+    "transport": "lvar",
+    // [approve] The start every command must have. iCDU knows A310_MCDU1_ (iniBuilds A310);
+    //           an unknown namespace makes the profile experimental (off until you allow it).
+    "namespace": "A310_MCDU1_",
+
+    // [free] How long a key is held down, in milliseconds (holdMs = long press, e.g. CLR).
+    "pressMs": 200,
+
+    // [approve] Letter and digit keys: {key} becomes A..Z or 0..9.
+    "letters": "L:A310_MCDU1_{key}",
+    // [approve] Side keys: {n} = 1..6, {side} = L or R.
+    "lsk": "L:A310_MCDU1_LSK{n}{side}",
+
+    // [approve] Every other key: the iPad key's name on the left, the aircraft's command on the right.
+    //           The left names are fixed by the layout; only the right side may change.
+    "keys": {
+      "DIR": "L:A310_MCDU1_DIR_TO",
+      "ENGOUT": "L:A310_MCDU1_ENGOUT",
+      "PROG": "L:A310_MCDU1_PROG",
+      "REF": "L:A310_MCDU1_REF",
+      "INIT": "L:A310_MCDU1_INIT",
+      "FPLN": "L:A310_MCDU1_FPLAN",
+      "SEC": "L:A310_MCDU1_SEC_PLAN",
+      "TOAPPR": "L:A310_MCDU1_TO_APPR",
+      "MODE": "L:A310_MCDU1_MODE",
+      "TACT": "L:A310_MCDU1_TACT_MODE",
+      "MENU": "L:A310_MCDU1_MENU",
+      "NEXT": "L:A310_MCDU1_NEXT",
+      "UP": "L:A310_MCDU1_UARROW",
+      "DOWN": "L:A310_MCDU1_DOWN",
+      "DOT": "L:A310_MCDU1_DOT",
+      "MINUS": "L:A310_MCDU1_MINUS",
+      "PLUS": "L:A310_MCDU1_PLUS",
+      "DIV": "L:A310_MCDU1_SLASH",
+      "CLR": "L:A310_MCDU1_CLR"
+    }
+  }
+}

@@ -1,0 +1,286 @@
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+# MSFS-CDU installation (run via Install.cmd / Uninstall.cmd). Sprint 01, IC-06 + Transparency by Design (T1, T4).
+#  1. Only reads (the sim's folders, Community, exe.xml) and shows exactly what will change.
+#  2. The user types Y to continue; anything else aborts, and then nothing has changed.
+#  3. The changes are made step by step. A step is shown as done only once it has succeeded. If the file swap
+#     fails, the previous version is put back.
+#  4. Everything that changed is recorded in %LOCALAPPDATA%\MSFS-CDU\install.json, which the uninstaller follows.
+# Never changes PATH. Administrator rights are only needed for the firewall rule (its own UAC prompt, can be declined).
+# -Yes: skip the question (automated tests only). -SkipFirewall: leave the firewall alone (no UAC prompt).
+param([switch]$Uninstall, [switch]$Yes, [switch]$SkipFirewall, [switch]$FirewallOnly, [string]$ExePath, [string]$Community)
+$ErrorActionPreference = 'Stop'
+$Name = 'MSFS-CDU'
+$Pkg = 'z-msfsdeck-cdu'
+$Here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$Dest = Join-Path $env:LOCALAPPDATA $Name
+$Exe = Join-Path $Dest 'MSFS-CDU.exe'
+$Manifest = Join-Path $Dest 'install.json'
+# The user's profiles and choices (Sprint 01B), next to the program. The installer only creates the .template example;
+# the rest belongs to the user and is touched neither on upgrade nor on uninstall.
+$UserDir = Join-Path $Dest 'user'
+$Template = Join-Path $UserDir 'profiles\.template'
+# Program files that are ours; everything else in $Dest (logs, settings) is left alone on upgrade.
+$AppItems = @('MSFS-CDU.exe', 'ffmpeg', 'profiles', 'README.txt', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'DISCLAIMER.md', 'GLOBAL-OVERRIDES.md', 'licenses', 'VERSION.txt', 'Restore-MCDU-window.cmd', 'Uninstall.cmd', 'install.ps1')
+
+function Set-Firewall([string]$program) {
+  Get-NetFirewallRule -DisplayName $Name -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+  if ($program) {
+    New-NetFirewallRule -DisplayName $Name -Direction Inbound -Program $program -Protocol TCP -LocalPort 8095 -Profile Private -Action Allow | Out-Null
+  }
+}
+if ($FirewallOnly) {
+  try { Set-Firewall $ExePath; exit 0 } catch { exit 2 }
+}
+
+function Ok($t) { Write-Host "  [done] $t" -ForegroundColor Green }
+function Warn($t) { Write-Host "  [not done] $t" -ForegroundColor Yellow }
+
+# ---------- The address for the iPad ----------
+# BEGIN Select-ICduAddresses (tested by test/installer-address.test.mjs)
+# Private IPv4 addresses (10.x, 172.16-31.x, 192.168.x), sorted: ordinary adapters before VPN/virtual ones, adapters with
+# a default gateway first, then lowest metric. $candidates: IPAddress, Alias, Description, Gateway (bool), Metric.
+function Select-ICduAddresses($candidates) {
+  $virtual = 'Hyper-V|vEthernet|VirtualBox|VMware|WSL|Loopback|TAP-|Wintun|WireGuard|Tailscale|ZeroTier|OpenVPN|AnyConnect|Fortinet|GlobalProtect|Hamachi|NordLynx|VPN'
+  $list = foreach ($c in @($candidates)) {
+    $ip = [string]$c.IPAddress
+    $private = $ip -match '^10\.' -or $ip -match '^192\.168\.' -or ($ip -match '^172\.(\d+)\.' -and [int]$Matches[1] -ge 16 -and [int]$Matches[1] -le 31)
+    if (-not $private) { continue }
+    [pscustomobject]@{ IPAddress = $ip; Alias = [string]$c.Alias; Vpn = ("$($c.Alias) $($c.Description)" -match $virtual); Gateway = [bool]$c.Gateway; Metric = [int]$c.Metric }
+  }
+  @($list | Sort-Object @{ e = { $_.Vpn } }, @{ e = { -not $_.Gateway } }, @{ e = { $_.Metric } })
+}
+# END Select-ICduAddresses
+function Get-ICduAddresses {
+  $cfg = Get-NetIPConfiguration -ErrorAction SilentlyContinue | Where-Object { $_.NetAdapter.Status -eq 'Up' }
+  $c = foreach ($n in @($cfg)) {
+    foreach ($a in @($n.IPv4Address)) {
+      if ($a) { [pscustomobject]@{ IPAddress = $a.IPAddress; Alias = $n.InterfaceAlias; Description = $n.InterfaceDescription; Gateway = [bool]$n.IPv4DefaultGateway; Metric = $n.NetIPv4Interface.InterfaceMetric } }
+    }
+  }
+  Select-ICduAddresses $c
+}
+
+# ---------- 1. Read (changes nothing) ----------
+$sims = @(
+  @{ Kind = 'Steam'; Dir = Join-Path $env:APPDATA 'Microsoft Flight Simulator 2024' },
+  @{ Kind = 'MS Store'; Dir = Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.Limitless_8wekyb3d8bbwe\LocalCache' }
+) | Where-Object { Test-Path (Join-Path $_.Dir 'UserCfg.opt') }
+
+$old = $null
+if (Test-Path $Manifest) { try { $old = Get-Content $Manifest -Raw | ConvertFrom-Json } catch { $old = $null } }
+
+if (-not $sims -and -not ($Uninstall -and $old)) {
+  Write-Host 'Microsoft Flight Simulator 2024 was not found (no UserCfg.opt). Nothing was changed.' -ForegroundColor Red; exit 1
+}
+
+function Get-Community($dir) {
+  $line = Select-String -Path (Join-Path $dir 'UserCfg.opt') -Pattern '^\s*InstalledPackagesPath\s+"(.+)"' | Select-Object -First 1
+  if (-not $line) { return $null }
+  return Join-Path $line.Matches[0].Groups[1].Value 'Community'
+}
+
+foreach ($s in $sims) {
+  $s.Community = if ($Community) { $Community } else { Get-Community $s.Dir }
+  if (-not $Uninstall -and -not ($s.Community -and (Test-Path $s.Community))) {
+    # Moved or unknown Community folder: let the user point it out (still no change).
+    Write-Host "($($s.Kind)) The Community folder was not found$(if ($s.Community) { " at $($s.Community)" })."
+    $p = Read-Host '  Paste the full path to your Community folder, or press Enter to skip this sim'
+    $s.Community = if ($p -and (Test-Path $p.Trim('"'))) { $p.Trim('"') } else { $null }
+  }
+  $s.ExeXml = Join-Path $s.Dir 'exe.xml'
+}
+
+# MSFS_CDU_INSTALL_TEST=1: automated test in a fake profile; then touches neither the sim nor a running MSFS-CDU.
+$TestRun = $env:MSFS_CDU_INSTALL_TEST -eq '1'
+$simRunning = if ($TestRun) { $null } else { Get-Process -Name 'FlightSimulator2024', 'FlightSimulator' -ErrorAction SilentlyContinue }
+if ($simRunning) { Write-Host 'Please close Microsoft Flight Simulator first, then run this again. Nothing was changed.' -ForegroundColor Red; exit 1 }
+
+# ---------- 2. Inform and let the user choose ----------
+$lines = @()
+if ($Uninstall) {
+  $lines += 'iCDU (MSFS-CDU) will be UNINSTALLED. This will:'
+  $lines += "  - stop iCDU if it is running and delete $Dest (program files and its logs), except your own profiles in $UserDir"
+  foreach ($s in $sims) {
+    $lines += "  - ($($s.Kind)) remove iCDU's entry from $($s.ExeXml) (a backup copy is made first; other entries are kept)"
+    if ($s.Community) { $lines += "  - ($($s.Kind)) delete $(Join-Path $s.Community $Pkg)" }
+  }
+  if (-not $SkipFirewall) { $lines += "  - remove the Windows Firewall rule named '$Name' (asks for administrator approval)" }
+  $lines += "  - delete the example profile $Template"
+  $lines += "Your own aircraft profiles and choices in $UserDir are kept. Delete that folder yourself if you do not want them."
+  $lines += 'Your other add-ons, simulator settings and PATH are not touched.'
+} else {
+  $lines += 'iCDU (MSFS-CDU) shows your aircraft''s CDU on an iPad on your home network. Installing will:'
+  $lines += "  - copy MSFS-CDU.exe and its own ffmpeg.exe (video for iniBuilds aircraft) to $Dest"
+  foreach ($s in $sims) {
+    $lines += "  - ($($s.Kind)) add one entry to $($s.ExeXml) so iCDU starts and stops with the sim (a backup copy is made first)"
+    if ($s.Community) { $lines += "  - ($($s.Kind)) copy the package $Pkg to $($s.Community)" }
+    else { $lines += "  - ($($s.Kind)) skip the Community package (no folder chosen): CDU screens will then stay empty" }
+  }
+  if (-not $SkipFirewall) { $lines += "  - add a Windows Firewall rule '$Name': incoming TCP port 8095, private (home) networks only (asks for administrator approval; you may say no)" }
+  $lines += "  - put an example aircraft profile and a short guide in $Template (your own profiles there are never changed)"
+  $lines += ''
+  $lines += 'Please note:'
+  $lines += '  - The Community package replaces two shared simulator files (dataStorage.js and Highlight.js) with iCDU''s own'
+  $lines += '    implementations of the same interface. They load for every aircraft, so they can affect other aircraft and'
+  $lines += '    add-ons. See GLOBAL-OVERRIDES.md.'
+  $lines += '  - iCDU has no telemetry and contacts no internet service. It serves pages only on your local network.'
+  $lines += '  - Nothing is added to PATH, and no other files or settings are changed.'
+  $lines += '  - To undo everything: run Uninstall.cmd (it follows the record in install.json).'
+  if ($old) { $lines += ''; $lines += "An earlier installation ($($old.version)) was found. It is upgraded; logs and settings are kept." }
+}
+$lines | ForEach-Object { Write-Host $_ }
+Write-Host ''
+if (-not $Yes) {
+  $answer = Read-Host "Type Y and press Enter to $(if ($Uninstall) { 'uninstall' } else { 'install' }). Anything else cancels"
+  if ($answer -notmatch '^\s*[Yy]\s*$') { Write-Host 'Cancelled. Nothing was changed.' -ForegroundColor Yellow; exit 1 }
+}
+
+# ---------- 3. Change ----------
+$record = [ordered]@{ version = ''; installedAt = (Get-Date).ToString('s'); dest = $Dest; exeXml = @(); community = @(); firewall = $false; userTemplate = '' }
+$failed = $false
+
+$running = if ($TestRun) { $null } else { Get-Process -Name $Name -ErrorAction SilentlyContinue }
+if ($running) { $running | Stop-Process -Force; Start-Sleep -Seconds 2; Ok 'stopped the running iCDU' }
+
+function Update-ExeXml($s, [bool]$add) {
+  $file = $s.ExeXml
+  $created = $false
+  if (-not (Test-Path $file)) {
+    if (-not $add) { return $null }
+    Set-Content -Path $file -Encoding Default -Value '<?xml version="1.0" encoding="Windows-1252"?><SimBase.Document Type="Launch" version="1,0"><Descr>Launch</Descr><Filename>EXE.xml</Filename><Disabled>False</Disabled><Launch.ManualLoad>False</Launch.ManualLoad></SimBase.Document>'
+    $created = $true
+  }
+  $backup = $null
+  if (-not $created) { $backup = "$file.bak-$(Get-Date -Format yyyyMMdd-HHmmss)"; Copy-Item $file $backup }
+  $xml = New-Object System.Xml.XmlDocument
+  $xml.PreserveWhitespace = $true
+  $xml.Load($file)
+  foreach ($n in @($xml.SelectNodes("//Launch.Addon[Name='$Name']"))) { [void]$n.ParentNode.RemoveChild($n) }
+  if ($add) {
+    $a = $xml.CreateElement('Launch.Addon')
+    foreach ($kv in @(@('Disabled', 'False'), @('ManualLoad', 'False'), @('Name', $Name), @('Path', $Exe), @('CommandLine', '--exit-with-sim'), @('NewConsole', 'False'))) {
+      $e = $xml.CreateElement($kv[0]); $e.InnerText = $kv[1]; [void]$a.AppendChild($e)
+    }
+    [void]$xml.DocumentElement.AppendChild($a)
+  }
+  $xml.Save($file)
+  # Check: exactly one entry of ours (install) or none (uninstall).
+  $check = New-Object System.Xml.XmlDocument; $check.Load($file)
+  $count = @($check.SelectNodes("//Launch.Addon[Name='$Name']")).Count
+  if ($count -ne [int]$add) { throw "exe.xml check failed ($count MSFS-CDU entries)" }
+  # Uninstall: an exe.xml that the installer created and that is now empty is removed.
+  if (-not $add -and $old -and (@($old.exeXml | Where-Object { $_.file -eq $file -and $_.created }).Count) -and -not $check.SelectNodes('//Launch.Addon').Count) {
+    Remove-Item $file
+  }
+  return [ordered]@{ file = $file; created = $created; backup = $backup }
+}
+
+# Swaps a folder or file as atomically as possible: new next to it, old out of the way, new in place, old removed.
+# If anything fails, the old one is put back.
+function Replace-Item($src, $dst) {
+  $new = "$dst.new-install"; $prev = "$dst.previous-install"
+  Remove-Item -Recurse -Force $new, $prev -ErrorAction SilentlyContinue
+  Copy-Item -Recurse $src $new
+  $had = Test-Path $dst
+  if ($had) { Rename-Item $dst (Split-Path -Leaf $prev) }
+  try { Rename-Item $new (Split-Path -Leaf $dst) }
+  catch { if ($had) { Rename-Item $prev (Split-Path -Leaf $dst) }; throw }
+  if ($had) { Remove-Item -Recurse -Force $prev }
+}
+
+if ($Uninstall) {
+  foreach ($s in $sims) {
+    try { $r = Update-ExeXml $s $false; Ok "($($s.Kind)) removed iCDU's entry from exe.xml$(if ($r.backup) { " (backup: $(Split-Path -Leaf $r.backup))" })" }
+    catch { Warn "($($s.Kind)) exe.xml: $($_.Exception.Message)"; $failed = $true }
+  }
+  $pkgs = @($sims | Where-Object { $_.Community } | ForEach-Object { Join-Path $_.Community $Pkg })
+  if ($old) { $pkgs += @($old.community) }
+  foreach ($p in ($pkgs | Select-Object -Unique)) {
+    if (Test-Path $p) {
+      try { Remove-Item -Recurse -Force $p; Ok "deleted $p" } catch { Warn "could not delete $p ($($_.Exception.Message))"; $failed = $true }
+    }
+  }
+  if (Test-Path $Template) {
+    try { Remove-Item -Recurse -Force $Template; Ok "deleted $Template (your own profiles in $UserDir are kept)" } catch { Warn "could not delete $Template ($($_.Exception.Message))"; $failed = $true }
+  }
+  if (Test-Path $Dest) {
+    try {
+      # Only empty folders left in user\ (no own profiles): remove it too.
+      if ((Test-Path $UserDir) -and -not (Get-ChildItem -Recurse -Force -File $UserDir)) { Remove-Item -Recurse -Force $UserDir }
+      Get-ChildItem -Force $Dest | Where-Object { $_.Name -ne 'user' } | Remove-Item -Recurse -Force
+      if (-not (Get-ChildItem -Force $Dest)) { Remove-Item -Force $Dest }
+      Ok "deleted $Dest$(if (Test-Path $UserDir) { " (kept your profiles in $UserDir)" })"
+    } catch { Warn "could not delete $Dest ($($_.Exception.Message))"; $failed = $true }
+  }
+} else {
+  try {
+    New-Item -ItemType Directory -Force $Dest | Out-Null
+    foreach ($item in $AppItems) {
+      $src = Join-Path $Here $item
+      if (Test-Path $src) { Replace-Item $src (Join-Path $Dest $item) }
+      elseif ($item -in @('MSFS-CDU.exe', 'ffmpeg', 'profiles')) { throw "$item is missing from the installation folder" }
+    }
+    $verFile = Join-Path $Dest 'VERSION.txt'
+    $record.version = if (Test-Path $verFile) { (Get-Content $verFile -TotalCount 1).Trim() } else { 'unknown' }
+    Ok "program files in $Dest ($($record.version))"
+  } catch { Warn "program files: $($_.Exception.Message). The previous version (if any) was kept."; $failed = $true }
+  if (-not $failed) {
+    try {
+      New-Item -ItemType Directory -Force (Split-Path -Parent $Template) | Out-Null
+      Replace-Item (Join-Path $Here 'user-template') $Template; $record.userTemplate = $Template; Ok "example profile in $Template"
+    } catch { Warn "example profile: $($_.Exception.Message)" }
+  }
+
+  if (-not $failed) {
+    foreach ($s in $sims) {
+      try { $record.exeXml += Update-ExeXml $s $true; Ok "($($s.Kind)) autostart entry in exe.xml" }
+      catch { Warn "($($s.Kind)) exe.xml: $($_.Exception.Message)"; $failed = $true }
+      if ($s.Community) {
+        try { $p = Join-Path $s.Community $Pkg; Replace-Item (Join-Path $Here $Pkg) $p; $record.community += $p; Ok "($($s.Kind)) Community package in $($s.Community)" }
+        catch { Warn "($($s.Kind)) Community package: $($_.Exception.Message)"; $failed = $true }
+      }
+    }
+  }
+}
+
+# The firewall needs administrator rights: its own UAC prompt. A declined UAC gives a clear status and a way to fix it.
+if (-not $SkipFirewall -and -not ($failed -and -not $Uninstall)) {
+  $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+  $target = if ($Uninstall) { '' } else { $Exe }
+  try {
+    if ($isAdmin) { Set-Firewall $target; $code = 0 }
+    else {
+      $fwArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$($MyInvocation.MyCommand.Path)`"", '-FirewallOnly')
+      if ($target) { $fwArgs += @('-ExePath', "`"$target`"") }
+      $code = (Start-Process powershell -Verb RunAs -Wait -PassThru -ArgumentList $fwArgs).ExitCode
+    }
+    if ($code -ne 0) { throw "exit code $code" }
+    $record.firewall = -not $Uninstall
+    Ok $(if ($Uninstall) { 'removed the firewall rule' } else { 'firewall rule (TCP 8095, private networks)' })
+  } catch {
+    if ($Uninstall) { Warn "the firewall rule '$Name' was not removed (no administrator approval). Remove it in Windows Defender Firewall, or run Uninstall.cmd again." }
+    else { Warn "the firewall rule was not added (no administrator approval). Windows asks the first time iCDU starts instead, or run Install.cmd again." }
+  }
+}
+
+if (-not $Uninstall -and (Test-Path $Dest)) { $record | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $Manifest }
+
+Write-Host ''
+if ($failed) {
+  Write-Host "Finished with problems: see the [not done] lines above. Run $(if ($Uninstall) { 'Uninstall.cmd' } else { 'Install.cmd' }) again to repair." -ForegroundColor Yellow
+  exit 2
+}
+if ($Uninstall) { Write-Host 'iCDU is uninstalled.' -ForegroundColor Green }
+else {
+  Write-Host 'Done! iCDU now starts automatically with the sim.' -ForegroundColor Green
+  $addrs = @(try { Get-ICduAddresses } catch { @() })
+  $main = $addrs | Where-Object { -not $_.Vpn } | Select-Object -First 1
+  if ($main) { Write-Host "Start the sim, then open this on your iPad: http://$($main.IPAddress):8095/  ($($main.Alias))" }
+  else { Write-Host "Start the sim, then open http://<this PC's IP address>:8095/ on your iPad (see ipconfig: the IPv4 address of the network the iPad is on)." }
+  $others = @($addrs | Where-Object { $_ -ne $main })
+  if ($others) {
+    Write-Host 'This PC has more than one network. Use the address of the network your iPad is on (the same router). Others:'
+    foreach ($a in $others) { Write-Host "  http://$($a.IPAddress):8095/  ($($a.Alias)$(if ($a.Vpn) { ': VPN or virtual adapter, usually not reachable from the iPad' }))" }
+  }
+}
+exit 0

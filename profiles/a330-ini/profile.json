@@ -1,0 +1,19 @@
+{
+  "schema": "icdu-profile/1",
+  "id": "a330-ini",
+  "name": "iniBuilds A330",
+  "version": "1.0.0",
+  "author": "iCDU",
+  "extends": ".base/ini-airbus",
+  "match": {
+    "simObject": [
+      "microsoft-a330"
+    ],
+    "preset": [
+      "inibuilds/*"
+    ],
+    "titleWords": [
+      "A330"
+    ]
+  }
+}
