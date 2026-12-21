@@ -101,3 +101,35 @@ test('Video clients: a short hide (page unsubscribes, comes back within 5 s) doe
   t.mock.timers.tick(5000);
   assert.equal(v.proc, null, 'a longer hide stops ffmpeg after 5 s');
 });
+
+// GH3 review: no frame from a previous source, and no late frames from a stopped ffmpeg.
+test('Video source: a new client after a source change A -> none -> B gets no frame from A', () => {
+  const { v } = source();
+  const procA = {}; v.proc = procA;
+  v.frame(procA, frame(0xa));
+  assert.ok(v.lastFrame && v.live);
+  v.setWindow('hwnd:1'); v.setWindow(null); v.setWindow('hwnd:2');
+  assert.equal(v.lastFrame, null); assert.equal(v.live, false);
+  const res = fakeRes(); v.addClient(res, 'ipad', 'p1');
+  assert.equal(res.chunks.length, 0, 'the new client waits for a frame from B');
+  v.frame(procA, frame(0xa));   // a late frame from the stopped process A
+  assert.equal(res.chunks.length, 0); assert.equal(v.lastFrame, null);
+  const procB = {}; v.proc = procB;
+  v.frame(procB, frame(0xb));
+  assert.equal(res.chunks.length, 1); assert.equal(v.lastFrame[0], 0xb);
+});
+
+test('Video source: the window disappearing clears the cached frame; the 5 s grace keeps it, the stop clears it', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const { v } = source();
+  v.setWindow('hwnd:1'); v.setSize({ w: 450, h: 400 });
+  const p = {}; v.proc = p; v.frame(p, frame(1));
+  v.setSize(null);
+  assert.equal(v.lastFrame, null, 'window gone');
+  v.setSize({ w: 450, h: 400 }); v.proc = p; v.frame(p, frame(2));
+  const res = fakeRes(); v.addClient(res, 'ipad', 'p1'); res.destroy();
+  t.mock.timers.tick(4000);
+  assert.equal(v.lastFrame[0], 2, 'kept during the grace period');
+  t.mock.timers.tick(1500);
+  assert.equal(v.lastFrame, null, 'cleared when ffmpeg stops');
+});

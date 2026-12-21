@@ -16,7 +16,8 @@ export class JpegSplitter {
     this.buf = this.buf.length ? Buffer.concat([this.buf, chunk]) : chunk;
     for (;;) {
       const start = this.buf.indexOf(Buffer.from([0xff, 0xd8]));
-      if (start < 0) { this.buf = Buffer.alloc(0); return; }
+      // No start marker: drop the bytes, but keep a trailing 0xFF, which may be the first half of FFD8 (GH3 review).
+      if (start < 0) { this.buf = this.buf[this.buf.length - 1] === 0xff ? this.buf.subarray(-1) : Buffer.alloc(0); return; }
       // In the JPEG data 0xFF is always followed by 0x00 (or a marker), so FFD9 is only the end.
       const end = this.buf.indexOf(Buffer.from([0xff, 0xd9]), start + 2);
       if (end < 0) { if (start > 0) this.buf = this.buf.subarray(start); return; }
@@ -70,7 +71,11 @@ export class VideoSource {
     // No start here: the window's size comes shortly (setSize) and starts ffmpeg once (otherwise every new
     // popout started ffmpeg twice).
     this.stop();
+    this.clearFrame();   // a frame from the previous window is never shown for the new one
   }
+
+  /** Forget the cached frame (a new client and /video.jpg then wait for the next real frame). */
+  clearFrame() { this.lastFrame = null; this.lastFrameAt = 0; }
 
   /** The window's client area (src/window.js). The first size starts ffmpeg. Later changes (the user drags)
    * do not restart: gfxcapture scales the window into the start size. Only after resized() (Select/Unselect changed
@@ -80,7 +85,7 @@ export class VideoSource {
     if (key === this.size) return;
     const first = !this.size, resync = this.resync;
     this.size = key;
-    if (!key) return;
+    if (!key) { this.clearFrame(); return; }   // the window is gone
     if (first || resync) { this.resync = false; this.restart(); }
   }
 
@@ -149,10 +154,7 @@ export class VideoSource {
     try { proc = spawn(this.ffmpeg, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { this.error = e.message; return; }
     this.proc = proc;
     this.error = null;
-    const split = new JpegSplitter((jpg) => {
-      this.lastFrame = Buffer.from(jpg); this.lastFrameAt = Date.now();
-      for (const res of this.clients) this.write(res, this.lastFrame);
-    });
+    const split = new JpegSplitter((jpg) => this.frame(proc, jpg));
     proc.stdout.on('data', (c) => split.push(c));
     let err = '';
     proc.stderr.on('data', (c) => {
@@ -171,7 +173,15 @@ export class VideoSource {
     });
   }
 
-  stopSoon() { clearTimeout(this.stopTimer); this.stopTimer = setTimeout(() => { if (!this.clients.size) this.stop(); }, 5000); }
+  /** A frame from an ffmpeg process. Late frames from a process that has been stopped or replaced are ignored. */
+  frame(proc, jpg) {
+    if (this.proc !== proc) return;
+    this.lastFrame = Buffer.from(jpg); this.lastFrameAt = Date.now();
+    for (const res of this.clients) this.write(res, this.lastFrame);
+  }
+
+  /** The last client left: stop after 5 s (a short app switch keeps ffmpeg and the cached frame), then forget the frame. */
+  stopSoon() { clearTimeout(this.stopTimer); this.stopTimer = setTimeout(() => { if (!this.clients.size) { this.stop(); this.clearFrame(); } }, 5000); }
 
   stop() {
     clearTimeout(this.retry);
