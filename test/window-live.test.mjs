@@ -82,3 +82,11 @@ test('Window live: restore without a handle does nothing when two windows share 
   assert.equal(runPowerShellSync(restoreScript({ className: CLS, title: TITLE })), 'restored');
   assert.notDeepEqual((await one.done).map((w) => [w.x, w.y]), [[-3000, -3000]], 'a single window is restored');
 });
+
+test('Restore helper: --restore-window reports the result as an exit code, the .cmd explains it', () => {
+  const main = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(main, /process\.exit\(\{ restored: 0, ambiguous: 4 \}\[result\] \?\? 3\)/);
+  const cmd = fs.readFileSync(new URL('../installer/Restore-MCDU-window.cmd', import.meta.url), 'utf8');
+  for (const code of [0, 3, 4]) assert.match(cmd, new RegExp(`if %ERRORLEVEL%==${code} echo `));
+  assert.match(cmd, /Several popped-out instrument windows[^\r\n]*Nothing was moved/);
+});

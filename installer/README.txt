@@ -73,7 +73,9 @@ VIDEO AIRCRAFT (iniBuilds A310, A320neo V2, A321LR, A330)
      Tap again (Show on computer) to put it back where it was.
 The keys work without a popped-out window. iniBuilds aircraft ignore MCDU keys while the sim is in Active Pause.
 Filming uses the ffmpeg.exe that comes with iCDU (in the ffmpeg folder); nothing else is needed.
-If iCDU stops while the window is hidden: double-click Restore-MCDU-window.cmd.
+If iCDU stops while the window is hidden: double-click Restore-MCDU-window.cmd. It only moves the window when
+exactly one popped-out instrument window is open; with several it moves nothing and says so. Close the others and
+run it again.
 
 AIRCRAFT PROFILES
 - Profiles page: tap the gear icon on the CDU page. It shows the loaded aircraft, the profile in use and any
