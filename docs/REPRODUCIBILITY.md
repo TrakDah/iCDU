@@ -6,21 +6,20 @@ knows what to expect. They do not block the first public beta.
 
 ## `sim-package/z-msfsdeck-cdu/layout.json`
 
-MSFS requires a `layout.json` that lists every file in a Community package with its size and a date. The build
-(`npm run build`, step 4) regenerates it with `tools/cdu-package.mjs`, and the date of each entry is taken from the
-file's **modification time** on the build machine (as a Windows FILETIME, like MSFS's own layout files).
+MSFS requires a `layout.json` that lists every file in a Community package with its size and a date. The date of each
+entry is the file's **modification time** (as a Windows FILETIME, like MSFS's own layout files), so it depends on when
+the files were checked out or copied.
 
-Consequences:
-
-- A fresh clone has new modification times, so after `npm run build` the regenerated `layout.json` differs from the
-  committed one in the `date` fields only (paths and sizes are the same). The working copy is then reported as
-  changed, the version gets the `.dirty` suffix, and the build skips the source zip.
-- Restore the committed file with `git checkout -- sim-package/z-msfsdeck-cdu/layout.json` and build again to get a
-  clean build, or ignore the difference when only comparing behaviour.
-- The `date` values have no effect on iCDU's function; MSFS uses `path` and `size`.
-
-A possible fix for a later version is to derive the dates from the commit time (or a fixed value) instead of the
-file system.
+- `npm run build` copies the package to `dist/MSFS-CDU-<version>/z-msfsdeck-cdu/` and writes `layout.json` **in that
+  copy only**. The tracked file in the source tree is not touched, so `git status` stays clean after `npm run build`
+  and `npm run release`, and a fresh clone gets a clean version string and the source zip.
+- `node tools/cdu-package.mjs "<Community folder>"` (development) also writes `layout.json` only in the copy it puts in
+  the Community folder.
+- The tracked `sim-package/z-msfsdeck-cdu/layout.json` is kept so that the source tree is a complete package. It is
+  rewritten only by running `node tools/cdu-package.mjs` without arguments (`npm run package`), after adding,
+  removing or resizing a file in the package.
+- The `date` values differ between builds and have no effect on iCDU's function; MSFS uses `path` and `size`. The
+  layout of a published package therefore differs from a rebuild in the `date` fields only.
 
 ## `ffmpeg.exe`
 
@@ -59,7 +58,7 @@ set ICDU_ORIG_HIGHLIGHT=C:\path\to\copy\Highlight.js
 npm test
 ```
 
-With both set, all 9 comparison tests run and pass (verified against MSFS 2024 1.9.37). Without them the remaining
+With both set, the 7 comparisons run, and all 9 tests in the two files pass (verified against MSFS 2024 1.9.37). Without them the remaining
 tests still cover iCDU's own logic; only the comparison with the original is skipped.
 
 Three tests also only run on Windows (`process.platform === 'win32'`): the installer's address choice (2) and the

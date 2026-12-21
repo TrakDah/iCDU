@@ -10,6 +10,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { versionString, fileVersion, gitInfo } from './version.mjs';
 import { buildManifest } from '../src/profiles/manifest.js';
+import { writeLayout } from './cdu-package.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const { version: base } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
@@ -57,9 +58,10 @@ const subsystemAt = pe + 24 + 68;
 buf.writeUInt16LE(2, subsystemAt);
 fs.writeFileSync(exe, buf);
 
-// 4. The Community package (with a fresh layout.json) and the installation files.
-execFileSync(process.execPath, [path.join(root, 'tools/cdu-package.mjs')], { stdio: 'inherit' });
+// 4. The Community package and the installation files. layout.json is written in the package's copy, never in the
+//    working copy, so a build leaves git status clean (docs/REPRODUCIBILITY.md).
 fs.cpSync(path.join(root, 'sim-package/z-msfsdeck-cdu'), path.join(out, 'z-msfsdeck-cdu'), { recursive: true });
+console.log(`layout.json: ${writeLayout(path.join(out, 'z-msfsdeck-cdu'))} files`);
 // Official aircraft profiles, byte for byte (the manifest above applies to these files).
 fs.cpSync(path.join(root, 'profiles'), path.join(out, 'profiles'), { recursive: true });
 // The example profile and the guide; the installer puts them in <installation folder>\user\profiles\.template.
