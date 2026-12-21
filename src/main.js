@@ -10,6 +10,7 @@ import { createProfileStore } from './profiles/runtime.js';
 import { VideoSource, resolveFfmpeg } from './video.js';
 import { WindowKeeper, restoreScript, runPowerShellSync } from './window.js';
 import { VERSION } from './version.js';
+import { createProfileSwitch } from './profile-switch.js';
 import { execFileSync } from 'node:child_process';
 
 // MSFS-CDU.exe --restore-window: bring the MCDU window back to the middle of the screen (if the program crashed
@@ -61,8 +62,6 @@ setTimeout(() => {
 // Aircraft profiles as data (Sprint 01B): official ones in <exe folder>\profiles, the user's in <exe folder>\user
 // (next to iCDU, where the user finds them; replaces %APPDATA%, 2026-12-21). The installer never replaces user\.
 const profiles = createProfileStore({ officialDir: baseDir, userDir: path.join(baseDir, 'user'), log });
-let current;
-const profile = () => current;
 // Aircraft with a video screen: capture the popped-out window that WindowKeeper follows (the latest popout, or the locked one).
 // No window is moved without Hide on the iPad. Lock/Hide is never saved to disk (IC-03, 2026-12-21).
 // The video captures the window WindowKeeper has locked onto (via the handle), so that Release popout and several popouts
@@ -70,29 +69,21 @@ const profile = () => current;
 const keeper = new WindowKeeper({ log, onChange: (win) => video.setSize(win),
   onHandle: (hwnd) => video.setWindow(hwnd ? `hwnd:${hwnd}` : null), onResized: () => video.resized() });
 // The profile is chosen again when the identity changes (first on the title, then on a stable AircraftLoaded, docs 8.1).
-let identity = null;
-function applyProfile(id) {
-  identity = id;
-  const p = profiles.select(id);
-  if (p?.id === current?.id && p?.fingerprint === current?.fingerprint) { current = p; return; }
-  const before = current;
-  current = p;
-  log.info(`Profile: ${p ? `${p.id} (${p.source}${p.override ? ' + override' : ''}, match ${p.rank})` : 'none'}${id?.stable ? '' : ' (identity not yet stable)'}`);
-  if (before && p && before.id !== p.id && id?.stable) log.warn(`Profile changed from ${before.id} to ${p.id} once the identity became stable`);
-  keeper.watch(p?.screen === 'video' ? p.window : null, p?.popoutSize, p?.popout);
-}
+const active = createProfileSwitch({ profiles, keeper, log });
+const profile = () => active.current;
+const applyProfile = (id) => active.apply(id);
 sim.on('identity', applyProfile);
 // Changed files in user\profiles or user\overrides: reload and choose again, without a restart (M5).
-profiles.watch(() => applyProfile(identity));
+profiles.watch(() => applyProfile(active.identity));
 // The profiles page (/profiles): overview, assignment, approval. Every change chooses the profile again at once.
 const profileApi = {
-  overview: () => profiles.overview(identity),
-  assign: (b) => { const e = profiles.assign(identity, b); if (!e) applyProfile(identity); return e; },
-  unassign: (b) => { const e = profiles.unassign(identity, b); if (!e) applyProfile(identity); return e; },
-  experimental: (on) => { const e = profiles.setExperimental(on); if (!e) applyProfile(identity); return e; },
-  reload: () => { profiles.reload(); applyProfile(identity); return null; },
+  overview: () => profiles.overview(active.identity),
+  assign: (b) => { const e = profiles.assign(active.identity, b); if (!e) applyProfile(active.identity); return e; },
+  unassign: (b) => { const e = profiles.unassign(active.identity, b); if (!e) applyProfile(active.identity); return e; },
+  experimental: (on) => { const e = profiles.setExperimental(on); if (!e) applyProfile(active.identity); return e; },
+  reload: () => { profiles.reload(); applyProfile(active.identity); return null; },
 };
-sim.on('lost', () => { video.setWindow(null); keeper.watch(null); });
+sim.on('lost', () => { video.setWindow(null); active.lost(); });
 const cdu = startCduServer({ sim, log, profile, profiles: profileApi, video, popout: keeper, port: Number(process.env.MSFS_CDU_PORT) || CDU_PORT });
 
 // Already running (port in use): exit, so that exe.xml + a manual start do not give two.
