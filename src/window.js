@@ -203,8 +203,9 @@ export class WindowKeeper {
     this.proc = proc;
     let buf = '';
     proc.stdout.on('data', (c) => {
+      if (this.proc !== proc) return;
       buf += c; let i;
-      while ((i = buf.indexOf('\n')) >= 0) {
+      while (this.proc === proc && (i = buf.indexOf('\n')) >= 0) {
         const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
         if (line.startsWith('hwnd:')) { const h = Number(line.slice(5)) || null; if (h !== this.hwnd) this.orig = null; this.setHandle(h); continue; }
         if (line.startsWith('lost:')) { this.log.info(`Window: locked window ${line.slice(5)} closed, waiting for a new popout`); this.lost(); continue; }
