@@ -123,6 +123,8 @@ test('Window keeper: parses the watcher lines and parks left of all screens', ()
   assert.match(lock, /Out "lost:\$cur"; \$cur = 0/);
   assert.match(parkScript({ title: 'W', mode: 'latest', hide: true }), /\$hide = \$false/);   // Hide only with Lock
   assert.match(parkScript({ title: 'W', mode: 'wait' }), /\$mode = 'wait'/);
+  // A minimised popout is restored only when the user selected it (GH3 review).
+  assert.match(ps, /if \(\$mode -eq 'lock' -and \[MsfsCduWin\]::IsIconic\(\$hw\)\)/);
 });
 
 test('Lock/Hide state: Hide locks, Reveal keeps the lock, Unlock and a closed window release it', async () => {
@@ -158,6 +160,10 @@ test('Popout: video follows one window handle; restore targets that handle', asy
   assert.doesNotMatch(r, /::FindWindow\(/);
   const rr = restoreScript({ title: 'W', hwnd: 42, rect: { x: 10, y: 20, w: 300, h: 200 } });
   assert.match(rr, /\$pos = if \(\$on\) \{ @\(10, 20, 300, 200\) \} else \{ @\(\[int\]/);   // outside all screens: the middle
+  // Without a handle (--restore-window): never guess between several windows with the same title (GH3 review).
+  const byTitle = restoreScript({ title: 'WASMINSTRUMENT' });
+  assert.match(byTitle, /FindWindowEx\(\[IntPtr\]::Zero, \$p, 'AceApp', 'WASMINSTRUMENT'\)/);
+  assert.match(byTitle, /if \(\$all\.Count -gt 1\) \{ 'ambiguous'; exit \}/);
 });
 
 test('787: keyboard via FMC_AS01B_1 input events, page keys and LSK as screen clicks', () => {

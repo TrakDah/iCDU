@@ -67,7 +67,8 @@ while ($true) {
   if ($cur -ne $sent) { $sent = $cur; $last = ''; Out "hwnd:$cur" }
   if ($cur -eq 0) { $s = 'none' } else {
     $hw = [IntPtr]$cur
-    if ([MsfsCduWin]::IsIconic($hw)) { [void][MsfsCduWin]::ShowWindow($hw, 4) }   # minimised = no image: restore
+    # Minimised = no image. Restored only for the window the user selected (lock); a followed popout is left alone (IC-03).
+    if ($mode -eq 'lock' -and [MsfsCduWin]::IsIconic($hw)) { [void][MsfsCduWin]::ShowWindow($hw, 4) }
     $r = New-Object MsfsCduWin+RECT; [void][MsfsCduWin]::GetWindowRect($hw, [ref]$r)
     if ($hide) {
       # Left of all screens (SM_XVIRTUALSCREEN). The size is kept (Select has already given it the MCDU size).
@@ -88,7 +89,7 @@ while ($true) {
 const WIN_TYPE = `Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices;
 public static class MsfsCduWinR {
-  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
   [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
   [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
@@ -134,7 +135,8 @@ $nw = [int][Math]::Round(${Number(w)} * $s) + ($o.Rt - $o.L) - $c.Rt; $nh = [int
 /** Script that puts the window back: at the saved position (rect = {x,y,w,h} outer size), otherwise in the middle of the main screen.
  * A saved position outside all screens counts as unknown: MSFS opens a new popout where the previous one was,
  * so a popout can be born at our parking position [seen 2026-12-21] and Reveal would then put it back there.
- * hwnd = exactly that window (Reveal/Unlock), otherwise the first one with the title. */
+ * hwnd = exactly that window (Reveal/Unlock). Without hwnd (MSFS-CDU.exe --restore-window after a crash) only if exactly one
+ * window has the title: with several, nothing is moved ('ambiguous'), since iCDU cannot know which one it had parked. */
 export function restoreScript({ className = 'AceApp', title, hwnd = 0, rect = null, w = PARK_SIZE.w, h = PARK_SIZE.h }) {
   const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
   const center = `[int](([MsfsCduWinR]::GetSystemMetrics(0) - ${w}) / 2), [int](([MsfsCduWinR]::GetSystemMetrics(1) - ${h}) / 2), ${w}, ${h}`;
@@ -144,7 +146,10 @@ $on = (${rect.x} + ${rect.w}) -gt ($vx + 50) -and ${rect.x} -lt ($vx + $vw - 50)
 $pos = if ($on) { @(${rect.x}, ${rect.y}, ${rect.w}, ${rect.h}) } else { @(${center}) }`
     : `$pos = @(${center})`;
   return `${WIN_TYPE}
-$h = ${hwnd ? `[IntPtr][int64]${Number(hwnd)}; if (-not [MsfsCduWinR]::IsWindow($h)) { $h = [IntPtr]::Zero }` : `[MsfsCduWinR]::FindWindow(${q(className)}, ${q(title)})`}
+${hwnd ? `$h = [IntPtr][int64]${Number(hwnd)}; if (-not [MsfsCduWinR]::IsWindow($h)) { $h = [IntPtr]::Zero }` : `$all = @(); $p = [IntPtr]::Zero
+do { $p = [MsfsCduWinR]::FindWindowEx([IntPtr]::Zero, $p, ${q(className)}, ${q(title)}); if ($p -ne [IntPtr]::Zero) { $all += $p } } while ($p -ne [IntPtr]::Zero)
+if ($all.Count -gt 1) { 'ambiguous'; exit }
+$h = if ($all.Count) { $all[0] } else { [IntPtr]::Zero }`}
 ${pos}
 if ($h -ne [IntPtr]::Zero) { [void][MsfsCduWinR]::SetWindowPos($h, [IntPtr]::Zero, $pos[0], $pos[1], $pos[2], $pos[3], 0x14); 'restored' } else { 'none' }
 `;
