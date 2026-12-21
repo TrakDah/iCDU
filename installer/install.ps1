@@ -2,9 +2,10 @@
 # MSFS-CDU installation (run via Install.cmd / Uninstall.cmd). Sprint 01, IC-06 + Transparency by Design (T1, T4).
 #  1. Only reads (the sim's folders, Community, exe.xml) and shows exactly what will change.
 #  2. The user types Y to continue; anything else aborts, and then nothing has changed.
-#  3. The changes are made step by step. A step is shown as done only once it has succeeded. If the file swap
-#     fails, the previous version is put back.
-#  4. Everything that changed is recorded in %LOCALAPPDATA%\MSFS-CDU\install.json, which the uninstaller follows.
+#  3. Install: the whole package is checked before anything changes, the new version is prepared next to the old one, and
+#     then swapped in. If any step fails, every step already made is undone: the previous version and its record remain.
+#  4. Everything that changed is recorded in %LOCALAPPDATA%\MSFS-CDU\install.json, which the uninstaller follows. The
+#     uninstaller removes only what is listed in the preview (iCDU's own files); unknown files are left alone.
 # Never changes PATH. Administrator rights are only needed for the firewall rule (its own UAC prompt, can be declined).
 # -Yes: skip the question (automated tests only). -SkipFirewall: leave the firewall alone (no UAC prompt).
 param([switch]$Uninstall, [switch]$Yes, [switch]$SkipFirewall, [switch]$FirewallOnly, [string]$ExePath, [string]$Community)
@@ -21,6 +22,8 @@ $UserDir = Join-Path $Dest 'user'
 $Template = Join-Path $UserDir 'profiles\.template'
 # Program files that are ours; everything else in $Dest (logs, settings) is left alone on upgrade.
 $AppItems = @('MSFS-CDU.exe', 'ffmpeg', 'profiles', 'README.txt', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'DISCLAIMER.md', 'GLOBAL-OVERRIDES.md', 'licenses', 'VERSION.txt', 'Restore-MCDU-window.cmd', 'Uninstall.cmd', 'install.ps1')
+# What the uninstaller removes from $Dest: the program files, the record and iCDU's logs. Anything else is left alone.
+$OwnItems = @($AppItems) + @('install.json', 'logs')
 
 function Set-Firewall([string]$program) {
   Get-NetFirewallRule -DisplayName $Name -ErrorAction SilentlyContinue | Remove-NetFirewallRule
@@ -90,6 +93,24 @@ foreach ($s in $sims) {
   $s.ExeXml = Join-Path $s.Dir 'exe.xml'
 }
 
+# One list for the preview and for the changes (GH3 review): the exe.xml files and Community packages to touch.
+# Uninstall also covers those in the earlier record (a moved or no longer detected sim), if they still exist.
+$exeTargets = @($sims | ForEach-Object { [pscustomobject]@{ Kind = $_.Kind; ExeXml = $_.ExeXml } })
+$pkgTargets = @($sims | Where-Object { $_.Community } | ForEach-Object { Join-Path $_.Community $Pkg })
+if ($Uninstall) {
+  if ($old) {
+    foreach ($e in @($old.exeXml)) { if ($e.file -and -not ($exeTargets | Where-Object { $_.ExeXml -eq $e.file })) { $exeTargets += [pscustomobject]@{ Kind = 'earlier installation'; ExeXml = [string]$e.file } } }
+    $pkgTargets += @($old.community | Where-Object { $_ })
+  }
+  $exeTargets = @($exeTargets | Where-Object { Test-Path $_.ExeXml })
+  $pkgTargets = @($pkgTargets | Select-Object -Unique | Where-Object { (Split-Path -Leaf $_) -eq $Pkg -and (Test-Path $_) })
+} else {
+  # Every part of the package must be there before anything is changed.
+  $needed = @($AppItems) + @('user-template') + @(if ($pkgTargets.Count) { $Pkg })
+  $missing = @($needed | Where-Object { -not (Test-Path (Join-Path $Here $_)) })
+  if ($missing.Count) { Write-Host "The installation folder is incomplete (missing: $($missing -join ', ')). Extract the whole ZIP again. Nothing was changed." -ForegroundColor Red; exit 1 }
+}
+
 # MSFS_CDU_INSTALL_TEST=1: automated test in a fake profile; then touches neither the sim nor a running MSFS-CDU.
 $TestRun = $env:MSFS_CDU_INSTALL_TEST -eq '1'
 $simRunning = if ($TestRun) { $null } else { Get-Process -Name 'FlightSimulator2024', 'FlightSimulator' -ErrorAction SilentlyContinue }
@@ -99,11 +120,9 @@ if ($simRunning) { Write-Host 'Please close Microsoft Flight Simulator first, th
 $lines = @()
 if ($Uninstall) {
   $lines += 'iCDU (MSFS-CDU) will be UNINSTALLED. This will:'
-  $lines += "  - stop iCDU if it is running and delete $Dest (program files and its logs), except your own profiles in $UserDir"
-  foreach ($s in $sims) {
-    $lines += "  - ($($s.Kind)) remove iCDU's entry from $($s.ExeXml) (a backup copy is made first; other entries are kept)"
-    if ($s.Community) { $lines += "  - ($($s.Kind)) delete $(Join-Path $s.Community $Pkg)" }
-  }
+  $lines += "  - stop iCDU if it is running and delete its program files, install record and logs in $Dest (other files there are kept)"
+  foreach ($t in $exeTargets) { $lines += "  - ($($t.Kind)) remove iCDU's entry from $($t.ExeXml) (a backup copy is made first; other entries are kept)" }
+  foreach ($p in $pkgTargets) { $lines += "  - delete $p" }
   if (-not $SkipFirewall) { $lines += "  - remove the Windows Firewall rule named '$Name' (asks for administrator approval)" }
   $lines += "  - delete the example profile $Template"
   $lines += "Your own aircraft profiles and choices in $UserDir are kept. Delete that folder yourself if you do not want them."
@@ -142,19 +161,17 @@ $failed = $false
 $running = if ($TestRun) { $null } else { Get-Process -Name $Name -ErrorAction SilentlyContinue }
 if ($running) { $running | Stop-Process -Force; Start-Sleep -Seconds 2; Ok 'stopped the running iCDU' }
 
+# exe.xml is changed in a temporary copy, which is checked before it replaces the file (GH3 review).
 function Update-ExeXml($s, [bool]$add) {
   $file = $s.ExeXml
-  $created = $false
-  if (-not (Test-Path $file)) {
-    if (-not $add) { return $null }
-    Set-Content -Path $file -Encoding Default -Value '<?xml version="1.0" encoding="Windows-1252"?><SimBase.Document Type="Launch" version="1,0"><Descr>Launch</Descr><Filename>EXE.xml</Filename><Disabled>False</Disabled><Launch.ManualLoad>False</Launch.ManualLoad></SimBase.Document>'
-    $created = $true
-  }
+  $createdNow = -not (Test-Path $file)
+  if ($createdNow -and -not $add) { return $null }
   $backup = $null
-  if (-not $created) { $backup = "$file.bak-$(Get-Date -Format yyyyMMdd-HHmmss)"; Copy-Item $file $backup }
+  if (-not $createdNow) { $backup = "$file.bak-$(Get-Date -Format yyyyMMdd-HHmmss)"; Copy-Item $file $backup }
   $xml = New-Object System.Xml.XmlDocument
   $xml.PreserveWhitespace = $true
-  $xml.Load($file)
+  if ($createdNow) { $xml.LoadXml('<?xml version="1.0" encoding="Windows-1252"?><SimBase.Document Type="Launch" version="1,0"><Descr>Launch</Descr><Filename>EXE.xml</Filename><Disabled>False</Disabled><Launch.ManualLoad>False</Launch.ManualLoad></SimBase.Document>') }
+  else { $xml.Load($file) }
   foreach ($n in @($xml.SelectNodes("//Launch.Addon[Name='$Name']"))) { [void]$n.ParentNode.RemoveChild($n) }
   if ($add) {
     $a = $xml.CreateElement('Launch.Addon')
@@ -163,42 +180,51 @@ function Update-ExeXml($s, [bool]$add) {
     }
     [void]$xml.DocumentElement.AppendChild($a)
   }
-  $xml.Save($file)
-  # Check: exactly one entry of ours (install) or none (uninstall).
-  $check = New-Object System.Xml.XmlDocument; $check.Load($file)
-  $count = @($check.SelectNodes("//Launch.Addon[Name='$Name']")).Count
-  if ($count -ne [int]$add) { throw "exe.xml check failed ($count MSFS-CDU entries)" }
-  # Uninstall: an exe.xml that the installer created and that is now empty is removed.
-  if (-not $add -and $old -and (@($old.exeXml | Where-Object { $_.file -eq $file -and $_.created }).Count) -and -not $check.SelectNodes('//Launch.Addon').Count) {
-    Remove-Item $file
-  }
-  return [ordered]@{ file = $file; created = $created; backup = $backup }
+  $tmp = "$file.new-install"
+  $xml.Save($tmp)
+  # Check the copy: it loads, has exactly one entry of ours (install) or none (uninstall), and keeps every other entry.
+  try {
+    $check = New-Object System.Xml.XmlDocument; $check.Load($tmp)
+    $count = @($check.SelectNodes("//Launch.Addon[Name='$Name']")).Count
+    $others = @($check.SelectNodes("//Launch.Addon[not(Name='$Name')]")).Count
+    $othersBefore = @($xml.SelectNodes("//Launch.Addon[not(Name='$Name')]")).Count
+    if ($count -ne [int]$add -or $others -ne $othersBefore) { throw "exe.xml check failed ($count MSFS-CDU entries, $others others)" }
+  } catch { Remove-Item -Force $tmp -ErrorAction SilentlyContinue; throw }
+  Move-Item -Force $tmp $file
+  # Whether iCDU created the file is kept from the first installation, so that uninstall can remove it if it is then empty.
+  $createdByUs = $createdNow -or [bool]@($old.exeXml | Where-Object { $_.file -eq $file -and $_.created }).Count
+  if (-not $add -and $createdByUs -and -not $check.SelectNodes('//Launch.Addon').Count) { Remove-Item $file }
+  return [ordered]@{ file = $file; created = $createdByUs; createdNow = $createdNow; backup = $backup }
 }
 
-# Swaps a folder or file as atomically as possible: new next to it, old out of the way, new in place, old removed.
-# If anything fails, the old one is put back.
-function Replace-Item($src, $dst) {
-  $new = "$dst.new-install"; $prev = "$dst.previous-install"
-  Remove-Item -Recurse -Force $new, $prev -ErrorAction SilentlyContinue
+# Install as one transaction: every part is first copied next to its place (<name>.new-install), then swapped in, keeping
+# the old one as <name>.previous-install. Each swap registers how to undo it; the old copies are removed only when every
+# step has succeeded.
+$script:undo = New-Object System.Collections.ArrayList
+$script:cleanup = New-Object System.Collections.ArrayList
+$script:staged = New-Object System.Collections.ArrayList
+function Stage-Item($src, $dst) {
+  $new = "$dst.new-install"
+  Remove-Item -Recurse -Force $new, "$dst.previous-install" -ErrorAction SilentlyContinue
+  [void]$script:staged.Add($new)
   Copy-Item -Recurse $src $new
+}
+function Swap-Item($dst) {
+  $new = "$dst.new-install"; $prev = "$dst.previous-install"; $leaf = Split-Path -Leaf $dst
   $had = Test-Path $dst
   if ($had) { Rename-Item $dst (Split-Path -Leaf $prev) }
-  try { Rename-Item $new (Split-Path -Leaf $dst) }
-  catch { if ($had) { Rename-Item $prev (Split-Path -Leaf $dst) }; throw }
-  if ($had) { Remove-Item -Recurse -Force $prev }
+  try { Rename-Item $new $leaf } catch { if ($had) { Rename-Item $prev $leaf }; throw }
+  [void]$script:undo.Add({ if (Test-Path $dst) { Remove-Item -Recurse -Force $dst }; if ($had) { Rename-Item $prev $leaf } }.GetNewClosure())
+  if ($had) { [void]$script:cleanup.Add({ Remove-Item -Recurse -Force $prev }.GetNewClosure()) }
 }
 
 if ($Uninstall) {
-  foreach ($s in $sims) {
-    try { $r = Update-ExeXml $s $false; Ok "($($s.Kind)) removed iCDU's entry from exe.xml$(if ($r.backup) { " (backup: $(Split-Path -Leaf $r.backup))" })" }
-    catch { Warn "($($s.Kind)) exe.xml: $($_.Exception.Message)"; $failed = $true }
+  foreach ($t in $exeTargets) {
+    try { $r = Update-ExeXml $t $false; Ok "($($t.Kind)) removed iCDU's entry from $($t.ExeXml)$(if ($r.backup) { " (backup: $(Split-Path -Leaf $r.backup))" })" }
+    catch { Warn "($($t.Kind)) exe.xml: $($_.Exception.Message)"; $failed = $true }
   }
-  $pkgs = @($sims | Where-Object { $_.Community } | ForEach-Object { Join-Path $_.Community $Pkg })
-  if ($old) { $pkgs += @($old.community) }
-  foreach ($p in ($pkgs | Select-Object -Unique)) {
-    if (Test-Path $p) {
-      try { Remove-Item -Recurse -Force $p; Ok "deleted $p" } catch { Warn "could not delete $p ($($_.Exception.Message))"; $failed = $true }
-    }
+  foreach ($p in $pkgTargets) {
+    try { Remove-Item -Recurse -Force $p; Ok "deleted $p" } catch { Warn "could not delete $p ($($_.Exception.Message))"; $failed = $true }
   }
   if (Test-Path $Template) {
     try { Remove-Item -Recurse -Force $Template; Ok "deleted $Template (your own profiles in $UserDir are kept)" } catch { Warn "could not delete $Template ($($_.Exception.Message))"; $failed = $true }
@@ -207,40 +233,52 @@ if ($Uninstall) {
     try {
       # Only empty folders left in user\ (no own profiles): remove it too.
       if ((Test-Path $UserDir) -and -not (Get-ChildItem -Recurse -Force -File $UserDir)) { Remove-Item -Recurse -Force $UserDir }
-      Get-ChildItem -Force $Dest | Where-Object { $_.Name -ne 'user' } | Remove-Item -Recurse -Force
+      # Only iCDU's own items (and leftovers of an interrupted install); the record last, and only if everything else went.
+      $items = @($OwnItems | Where-Object { $_ -ne 'install.json' }) + @(Get-ChildItem -Force $Dest | Where-Object { $_.Name -match '\.(new|previous)-install$' } | ForEach-Object Name)
+      foreach ($item in $items) { $p = Join-Path $Dest $item; if (Test-Path $p) { Remove-Item -Recurse -Force $p } }
+      if (-not $failed -and (Test-Path $Manifest)) { Remove-Item -Force $Manifest }
+      $left = @(Get-ChildItem -Force $Dest | Where-Object { $_.Name -ne 'user' } | ForEach-Object Name)
       if (-not (Get-ChildItem -Force $Dest)) { Remove-Item -Force $Dest }
-      Ok "deleted $Dest$(if (Test-Path $UserDir) { " (kept your profiles in $UserDir)" })"
-    } catch { Warn "could not delete $Dest ($($_.Exception.Message))"; $failed = $true }
+      Ok "deleted iCDU's files in $Dest$(if (Test-Path $UserDir) { " (kept your profiles in $UserDir)" })$(if ($left.Count) { " (left other files: $($left -join ', '))" })"
+    } catch { Warn "could not delete everything in $Dest ($($_.Exception.Message)); the install record was kept"; $failed = $true }
   }
 } else {
+  $step = 'preparing the new version'
   try {
-    New-Item -ItemType Directory -Force $Dest | Out-Null
-    foreach ($item in $AppItems) {
-      $src = Join-Path $Here $item
-      if (Test-Path $src) { Replace-Item $src (Join-Path $Dest $item) }
-      elseif ($item -in @('MSFS-CDU.exe', 'ffmpeg', 'profiles')) { throw "$item is missing from the installation folder" }
-    }
-    $verFile = Join-Path $Dest 'VERSION.txt'
-    $record.version = if (Test-Path $verFile) { (Get-Content $verFile -TotalCount 1).Trim() } else { 'unknown' }
+    New-Item -ItemType Directory -Force $Dest, (Split-Path -Parent $Template) | Out-Null
+    # 1. Prepare: copy every part next to its place. Nothing in use has changed yet.
+    foreach ($item in $AppItems) { Stage-Item (Join-Path $Here $item) (Join-Path $Dest $item) }
+    Stage-Item (Join-Path $Here 'user-template') $Template
+    foreach ($s in $sims) { if ($s.Community) { Stage-Item (Join-Path $Here $Pkg) (Join-Path $s.Community $Pkg) } }
+    # 2. Swap in, step by step.
+    $step = 'program files'
+    foreach ($item in $AppItems) { Swap-Item (Join-Path $Dest $item) }
+    $record.version = (Get-Content (Join-Path $Dest 'VERSION.txt') -TotalCount 1).Trim()
     Ok "program files in $Dest ($($record.version))"
-  } catch { Warn "program files: $($_.Exception.Message). The previous version (if any) was kept."; $failed = $true }
-  if (-not $failed) {
-    try {
-      New-Item -ItemType Directory -Force (Split-Path -Parent $Template) | Out-Null
-      Replace-Item (Join-Path $Here 'user-template') $Template; $record.userTemplate = $Template; Ok "example profile in $Template"
-    } catch { Warn "example profile: $($_.Exception.Message)" }
-  }
-
-  if (-not $failed) {
+    $step = 'example profile'
+    Swap-Item $Template; $record.userTemplate = $Template; Ok "example profile in $Template"
     foreach ($s in $sims) {
-      try { $record.exeXml += Update-ExeXml $s $true; Ok "($($s.Kind)) autostart entry in exe.xml" }
-      catch { Warn "($($s.Kind)) exe.xml: $($_.Exception.Message)"; $failed = $true }
+      $step = "($($s.Kind)) exe.xml"
+      $x = Update-ExeXml $s $true
+      [void]$script:undo.Add({ if ($x.createdNow) { Remove-Item -Force $x.file } else { Copy-Item -Force $x.backup $x.file } }.GetNewClosure())
+      $record.exeXml += [ordered]@{ file = $x.file; created = $x.created; backup = $x.backup }
+      Ok "($($s.Kind)) autostart entry in exe.xml"
       if ($s.Community) {
-        try { $p = Join-Path $s.Community $Pkg; Replace-Item (Join-Path $Here $Pkg) $p; $record.community += $p; Ok "($($s.Kind)) Community package in $($s.Community)" }
-        catch { Warn "($($s.Kind)) Community package: $($_.Exception.Message)"; $failed = $true }
+        $step = "($($s.Kind)) Community package"
+        $p = Join-Path $s.Community $Pkg; Swap-Item $p; $record.community += $p; Ok "($($s.Kind)) Community package in $($s.Community)"
       }
     }
+  } catch {
+    Warn "$($step): $($_.Exception.Message)"
+    $failed = $true
+    # Undo every step already made, newest first, and remove the prepared copies.
+    $undoFailed = @()
+    for ($i = $script:undo.Count - 1; $i -ge 0; $i--) { try { & $script:undo[$i] } catch { $undoFailed += $_.Exception.Message } }
+    foreach ($n in $script:staged) { Remove-Item -Recurse -Force $n -ErrorAction SilentlyContinue }
+    if ($undoFailed.Count) { Warn "could not undo everything ($($undoFailed -join '; ')). Run Install.cmd again to repair." }
+    else { Warn 'all changes were undone: the previous installation (if any) and its install record are unchanged' }
   }
+  if (-not $failed) { foreach ($c in $script:cleanup) { try { & $c } catch { Warn "could not remove an old copy ($($_.Exception.Message))" } } }
 }
 
 # The firewall needs administrator rights: its own UAC prompt. A declined UAC gives a clear status and a way to fix it.
@@ -263,7 +301,7 @@ if (-not $SkipFirewall -and -not ($failed -and -not $Uninstall)) {
   }
 }
 
-if (-not $Uninstall -and (Test-Path $Dest)) { $record | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $Manifest }
+if (-not $Uninstall -and -not $failed) { $record | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $Manifest }
 
 Write-Host ''
 if ($failed) {
