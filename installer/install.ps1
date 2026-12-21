@@ -93,22 +93,38 @@ foreach ($s in $sims) {
   $s.ExeXml = Join-Path $s.Dir 'exe.xml'
 }
 
-# One list for the preview and for the changes (GH3 review): the exe.xml files and Community packages to touch.
-# Uninstall also covers those in the earlier record (a moved or no longer detected sim), if they still exist.
+# One list for the preview and for the changes: the exe.xml files and Community packages to touch. Paths are compared in
+# full and without regard to case, so two sims sharing one Community folder get one package (second review, C).
+function Norm($p) { try { [IO.Path]::GetFullPath([string]$p).TrimEnd('\') } catch { [string]$p } }
+function Same($a, $b) { (Norm $a) -ieq (Norm $b) }
 $exeTargets = @($sims | ForEach-Object { [pscustomobject]@{ Kind = $_.Kind; ExeXml = $_.ExeXml } })
-$pkgTargets = @($sims | Where-Object { $_.Community } | ForEach-Object { Join-Path $_.Community $Pkg })
+$pkgTargets = @()
+foreach ($s in $sims) { if ($s.Community) { $p = Norm (Join-Path $s.Community $Pkg); if (-not ($pkgTargets | Where-Object { Same $_ $p })) { $pkgTargets += $p } } }
+# What an earlier installation left at places that are no longer current (a moved Community folder, a sim that is no
+# longer detected), from its record. Uninstall removes them with the rest; an upgrade removes them too, so that no old
+# copy of the package or autostart entry is left behind (second review, B). Both are shown in the preview.
+$staleXml = @(); $stalePkgs = @()
+if ($old) {
+  foreach ($e in @($old.exeXml)) { if ($e.file -and (Test-Path $e.file) -and -not ($exeTargets | Where-Object { Same $_.ExeXml $e.file }) -and -not ($staleXml | Where-Object { Same $_.ExeXml $e.file })) { $staleXml += [pscustomobject]@{ Kind = 'earlier installation'; ExeXml = [string]$e.file } } }
+  foreach ($c in @($old.community)) { if ($c -and (Split-Path -Leaf $c) -eq $Pkg -and (Test-Path $c) -and -not ($pkgTargets | Where-Object { Same $_ $c }) -and -not ($stalePkgs | Where-Object { Same $_ $c })) { $stalePkgs += Norm $c } }
+}
 if ($Uninstall) {
-  if ($old) {
-    foreach ($e in @($old.exeXml)) { if ($e.file -and -not ($exeTargets | Where-Object { $_.ExeXml -eq $e.file })) { $exeTargets += [pscustomobject]@{ Kind = 'earlier installation'; ExeXml = [string]$e.file } } }
-    $pkgTargets += @($old.community | Where-Object { $_ })
-  }
-  $exeTargets = @($exeTargets | Where-Object { Test-Path $_.ExeXml })
-  $pkgTargets = @($pkgTargets | Select-Object -Unique | Where-Object { (Split-Path -Leaf $_) -eq $Pkg -and (Test-Path $_) })
+  $exeTargets = @(@($exeTargets | Where-Object { Test-Path $_.ExeXml }) + $staleXml)
+  $pkgTargets = @(@($pkgTargets | Where-Object { Test-Path $_ }) + $stalePkgs)
 } else {
-  # Every part of the package must be there before anything is changed.
-  $needed = @($AppItems) + @('user-template') + @(if ($pkgTargets.Count) { $Pkg })
-  $missing = @($needed | Where-Object { -not (Test-Path (Join-Path $Here $_)) })
-  if ($missing.Count) { Write-Host "The installation folder is incomplete (missing: $($missing -join ', ')). Extract the whole ZIP again. Nothing was changed." -ForegroundColor Red; exit 1 }
+  # Every part of the package must be there, byte for byte as built, before anything is changed (second review, D):
+  # each file in SHA256SUMS.txt must exist and match.
+  $needed = @($AppItems) + @('user-template', 'SHA256SUMS.txt') + @(if ($pkgTargets.Count) { $Pkg })
+  $problems = @($needed | Where-Object { -not (Test-Path (Join-Path $Here $_)) } | ForEach-Object { "missing: $_" })
+  if (-not $problems.Count) {
+    foreach ($l in @(Get-Content (Join-Path $Here 'SHA256SUMS.txt') | Where-Object { $_ -match '^[0-9a-fA-F]{64}\s+\S' })) {
+      $hash, $rel = $l -split '\s+', 2
+      $f = Join-Path $Here ($rel -replace '/', '\')
+      if (-not (Test-Path -LiteralPath $f -PathType Leaf)) { $problems += "missing: $rel" }
+      elseif ((Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash -ne $hash.ToUpper()) { $problems += "changed: $rel" }
+    }
+  }
+  if ($problems.Count) { Write-Host "The installation folder is incomplete or damaged ($(($problems | Select-Object -First 5) -join ', ')$(if ($problems.Count -gt 5) { ', ...' })). Extract the whole ZIP again. Nothing was changed." -ForegroundColor Red; exit 1 }
 }
 
 # MSFS_CDU_INSTALL_TEST=1: automated test in a fake profile; then touches neither the sim nor a running MSFS-CDU.
@@ -132,9 +148,11 @@ if ($Uninstall) {
   $lines += "  - copy MSFS-CDU.exe and its own ffmpeg.exe (video for iniBuilds aircraft) to $Dest"
   foreach ($s in $sims) {
     $lines += "  - ($($s.Kind)) add one entry to $($s.ExeXml) so iCDU starts and stops with the sim (a backup copy is made first)"
-    if ($s.Community) { $lines += "  - ($($s.Kind)) copy the package $Pkg to $($s.Community)" }
-    else { $lines += "  - ($($s.Kind)) skip the Community package (no folder chosen): CDU screens will then stay empty" }
+    if (-not $s.Community) { $lines += "  - ($($s.Kind)) skip the Community package (no folder chosen): CDU screens will then stay empty" }
   }
+  foreach ($p in $pkgTargets) { $lines += "  - copy the package $Pkg to $(Split-Path -Parent $p)" }
+  foreach ($t in $staleXml) { $lines += "  - remove iCDU's entry from $($t.ExeXml) (from the earlier installation; that sim was not found now)" }
+  foreach ($p in $stalePkgs) { $lines += "  - delete the earlier copy of the package at $p (the Community folder has moved)" }
   if (-not $SkipFirewall) { $lines += "  - add a Windows Firewall rule '$Name': incoming TCP port 8095, private (home) networks only (asks for administrator approval; you may say no)" }
   $lines += "  - put an example aircraft profile and a short guide in $Template (your own profiles there are never changed)"
   $lines += ''
@@ -249,7 +267,7 @@ if ($Uninstall) {
     # 1. Prepare: copy every part next to its place. Nothing in use has changed yet.
     foreach ($item in $AppItems) { Stage-Item (Join-Path $Here $item) (Join-Path $Dest $item) }
     Stage-Item (Join-Path $Here 'user-template') $Template
-    foreach ($s in $sims) { if ($s.Community) { Stage-Item (Join-Path $Here $Pkg) (Join-Path $s.Community $Pkg) } }
+    foreach ($p in $pkgTargets) { Stage-Item (Join-Path $Here $Pkg) $p }
     # 2. Swap in, step by step.
     $step = 'program files'
     foreach ($item in $AppItems) { Swap-Item (Join-Path $Dest $item) }
@@ -263,11 +281,35 @@ if ($Uninstall) {
       [void]$script:undo.Add({ if ($x.createdNow) { Remove-Item -Force $x.file } else { Copy-Item -Force $x.backup $x.file } }.GetNewClosure())
       $record.exeXml += [ordered]@{ file = $x.file; created = $x.created; backup = $x.backup }
       Ok "($($s.Kind)) autostart entry in exe.xml"
-      if ($s.Community) {
-        $step = "($($s.Kind)) Community package"
-        $p = Join-Path $s.Community $Pkg; Swap-Item $p; $record.community += $p; Ok "($($s.Kind)) Community package in $($s.Community)"
-      }
     }
+    foreach ($p in $pkgTargets) {
+      $step = "Community package in $(Split-Path -Parent $p)"
+      Swap-Item $p; $record.community += $p; Ok "Community package in $(Split-Path -Parent $p)"
+    }
+    # What the earlier installation left at places that are no longer current.
+    foreach ($t in $staleXml) {
+      $step = "earlier exe.xml $($t.ExeXml)"
+      $x = Update-ExeXml $t $false
+      if ($x) { [void]$script:undo.Add({ Copy-Item -Force $x.backup $x.file }.GetNewClosure()) }
+      Ok "removed the earlier autostart entry from $($t.ExeXml)"
+    }
+    foreach ($p in $stalePkgs) {
+      $step = "earlier package $p"
+      $prev = "$p.previous-install"; $leaf = Split-Path -Leaf $p
+      Remove-Item -Recurse -Force $prev -ErrorAction SilentlyContinue
+      Rename-Item $p (Split-Path -Leaf $prev)
+      [void]$script:undo.Add({ Rename-Item $prev $leaf }.GetNewClosure())
+      [void]$script:cleanup.Add({ Remove-Item -Recurse -Force $prev }.GetNewClosure())
+      Ok "deleted the earlier copy of the package at $p"
+    }
+    # The record is part of the same transaction (second review, A): written next to the old one, checked, swapped in.
+    # The old record and every old copy are removed only after this has succeeded.
+    $step = 'install record'
+    $newRec = "$Manifest.new-install"; [void]$script:staged.Add($newRec)
+    $record | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $newRec
+    $null = Get-Content $newRec -Raw | ConvertFrom-Json
+    Swap-Item $Manifest
+    Ok "install record $Manifest"
   } catch {
     Warn "$($step): $($_.Exception.Message)"
     $failed = $true
@@ -295,13 +337,17 @@ if (-not $SkipFirewall -and -not ($failed -and -not $Uninstall)) {
     if ($code -ne 0) { throw "exit code $code" }
     $record.firewall = -not $Uninstall
     Ok $(if ($Uninstall) { 'removed the firewall rule' } else { 'firewall rule (TCP 8095, private networks)' })
+    # The firewall is optional and comes after the transaction; its flag is added to the record afterwards. If that fails,
+    # the record is still valid (uninstall removes a rule named MSFS-CDU in any case).
+    if (-not $Uninstall) {
+      try { $t = "$Manifest.new-install"; $record | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $t; Move-Item -Force $t $Manifest }
+      catch { Warn "could not note the firewall rule in $Manifest ($($_.Exception.Message)); uninstall removes it anyway" }
+    }
   } catch {
     if ($Uninstall) { Warn "the firewall rule '$Name' was not removed (no administrator approval). Remove it in Windows Defender Firewall, or run Uninstall.cmd again." }
     else { Warn "the firewall rule was not added (no administrator approval). Windows asks the first time iCDU starts instead, or run Install.cmd again." }
   }
 }
-
-if (-not $Uninstall -and -not $failed) { $record | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $Manifest }
 
 Write-Host ''
 if ($failed) {
