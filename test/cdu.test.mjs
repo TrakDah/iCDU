@@ -129,7 +129,7 @@ test('Video: JPEG frames are cut out of the ffmpeg stream, also across chunks', 
   assert.match(args, /gfxcapture=window_title=\^WASMINSTRUMENT\$:max_framerate=6/);
   assert.match(args, /hwdownload,format=bgra,scale=512:-2 /);
   assert.doesNotMatch(args, /crop/);                                   // no automatic cropping
-  assert.match(args, /-f mjpeg pipe:1$/);
+  assert.match(args, / -threads 1 -f mjpeg pipe:1$/);                 // one encoder thread: no frames held back
 });
 
 test('Window keeper: parses the watcher lines and parks left of all screens', () => {

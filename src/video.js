@@ -30,7 +30,9 @@ export class JpegSplitter {
 /** The ffmpeg arguments. windowTitle = the window's exact title, or "hwnd:N".
  * resize_mode=scale_aspect: if the window changes while we capture, it is scaled into the start size. No automatic
  * cropping or restart when the user drags the window (a deliberate choice: a wrong size is corrected by
- * clicking Select); Select gives the window the MCDU's size and restarts once. */
+ * clicking Select); Select gives the window the MCDU's size and restarts once.
+ * -threads 1: with several threads the MJPEG encoder holds back a few frames before it lets the first one out. Measured
+ * from a change in a window to the finished image at 15 fps: 201 ms with ffmpeg's default, 49 ms with one thread. */
 export function ffmpegArgs({ windowTitle, fps = 8, quality = 5, width = 0 }) {
   const esc = (s) => String(s).replace(/[\\:',]/g, (c) => '\\' + c);
   const re = '^' + String(windowTitle).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$';
@@ -41,7 +43,7 @@ export function ffmpegArgs({ windowTitle, fps = 8, quality = 5, width = 0 }) {
   const scale = width ? `,scale=${width}:-2` : '';
   return ['-hide_banner', '-nostats', '-loglevel', 'info', '-f', 'lavfi', '-i',
     `${src},hwdownload,format=bgra${scale}`,
-    '-r', String(fps), '-pix_fmt', 'yuvj420p', '-q:v', String(quality), '-f', 'mjpeg', 'pipe:1'];
+    '-r', String(fps), '-pix_fmt', 'yuvj420p', '-q:v', String(quality), '-threads', '1', '-f', 'mjpeg', 'pipe:1'];
 }
 
 /** Which ffmpeg.exe is used, always as an absolute path (never PATH): MSFS_CDU_FFMPEG, otherwise the package's

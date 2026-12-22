@@ -6,6 +6,7 @@ Beta software. Program files are named MSFS-CDU.
 
 - **The page updates itself:** after an update of iCDU, a page or Home Screen icon that is still open loads the new version when
   it reconnects. Coming from beta.3 or earlier, close it and open it again once (or add the icon again).
+- **Less delay on the pop-out aircraft:** iCDU's own video step is about 0.15 seconds faster.
 - **The Home Screen icon is named iCDU** instead of CDU. This applies to icons you add from now on.
 
 ## 1.0.0-beta.3 (2026-12-22)
