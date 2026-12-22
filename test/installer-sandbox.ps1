@@ -14,10 +14,11 @@ Set-Content (Join-Path $sim 'UserCfg.opt') "InstalledPackagesPath `"$pk`""
 $exeXml = Join-Path $sim 'exe.xml'
 Set-Content $exeXml '<?xml version="1.0" encoding="Windows-1252"?><SimBase.Document Type="Launch" version="1,0"><Descr>Launch</Descr><Filename>EXE.xml</Filename><Launch.Addon><Name>Other</Name><Path>C:\x.exe</Path></Launch.Addon></SimBase.Document>'
 $pathBefore = [Environment]::GetEnvironmentVariable('Path', 'User')
-$env:APPDATA = $app; $env:LOCALAPPDATA = $local; $env:MSFS_CDU_INSTALL_TEST = '1'
+$realProfile = $env:USERPROFILE
+$env:APPDATA = $app; $env:LOCALAPPDATA = $local; $env:USERPROFILE = $Work; $env:MSFS_CDU_INSTALL_TEST = '1'
 $ps = Join-Path $Package 'install.ps1'
 function Run([string[]]$a, [string]$stdin = '') {
-  $out = $stdin | & powershell -NoProfile -ExecutionPolicy Bypass -File $ps -SkipFirewall @a 2>&1 | Out-String
+  $out = $stdin | & powershell -NoProfile -ExecutionPolicy Bypass -File $ps -SkipFirewall -InstallDir $dest -Autostart yes @a 2>&1 | Out-String
   return @{ code = $LASTEXITCODE; out = $out }
 }
 function Entries() { @(([xml](Get-Content $exeXml -Raw)).SelectNodes("//Launch.Addon[Name='MSFS-CDU']")).Count }
@@ -27,7 +28,7 @@ $before = Get-Content $exeXml -Raw
 # An incomplete package (a file missing): stops before the question, nothing changed (GH3 review).
 $partial = Join-Path $Work 'partial-package'
 Copy-Item -Recurse $Package $partial; Remove-Item (Join-Path $partial 'README.txt')
-$r = @{ out = ('Y' | & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $partial 'install.ps1') -SkipFirewall 2>&1 | Out-String) }; $r.code = $LASTEXITCODE
+$r = @{ out = ('Y' | & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $partial 'install.ps1') -SkipFirewall -InstallDir $dest -Autostart yes 2>&1 | Out-String) }; $r.code = $LASTEXITCODE
 Check ($r.code -eq 1 -and $r.out -match 'missing: README.txt' -and -not (Test-Path $dest) -and -not (Test-Path $pkg) -and (Get-Content $exeXml -Raw) -eq $before) 'incomplete package: nothing changed'
 Remove-Item -Recurse -Force $partial
 
@@ -101,5 +102,6 @@ Check ((Test-Path (Join-Path $dest 'user\profiles\mine\profile.json')) -and -not
 Check ((Test-Path (Join-Path $dest 'settings.json')) -and @(Get-ChildItem -Force $dest).Count -eq 2) 'an unknown file survives uninstall'
 Rename-Item (Join-Path $sim 'UserCfg.opt.moved') 'UserCfg.opt'
 Check ((Test-Path (Join-Path $pk 'Community\other-addon')) -and @(([xml](Get-Content $exeXml -Raw)).SelectNodes("//Launch.Addon[Name='Other']")).Count -eq 1) 'other add-ons untouched'
+$env:USERPROFILE = $realProfile   # PATH may refer to it
 Check ([Environment]::GetEnvironmentVariable('Path', 'User') -eq $pathBefore) 'PATH untouched'
 Write-Host "$fails failure(s)"; exit $fails

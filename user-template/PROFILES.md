@@ -2,8 +2,7 @@
 
 An aircraft profile tells iCDU how to show an aircraft's CDU and which simulator commands its keys send.
 iCDU's own profiles are in the program folder. Your own profiles go here, in
-the `user\profiles\` folder next to MSFS-CDU.exe (after a normal installation
-`%LOCALAPPDATA%\MSFS-CDU\user\profiles\`). Every folder that has a `profile.json` is one profile.
+the `user\profiles\` folder next to MSFS-CDU.exe, in the folder where you installed iCDU. Every folder that has a `profile.json` is one profile.
 Folders whose name starts with a dot, like this `.template`, are skipped. Always work in a copy: `.template` itself
 is replaced on every upgrade and removed on uninstall.
 

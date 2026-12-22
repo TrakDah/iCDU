@@ -30,8 +30,8 @@ function Set-Packages($dir, $installed) {
 }
 function Run($p, [string[]]$a = @(), [string]$pkg = $Package) {
   $ErrorActionPreference = 'Continue'   # an uncaught installer error arrives as stderr: record it, do not stop here
-  $env:APPDATA = $p.App; $env:LOCALAPPDATA = $p.Local
-  $out = 'Y' | & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $pkg 'install.ps1') -SkipFirewall @a 2>&1 | Out-String
+  $env:APPDATA = $p.App; $env:LOCALAPPDATA = $p.Local; $env:USERPROFILE = $p.Root
+  $out = 'Y' | & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $pkg 'install.ps1') -SkipFirewall -InstallDir $p.Dest -Autostart yes @a 2>&1 | Out-String
   return @{ code = $LASTEXITCODE; out = $out }
 }
 function Entries($xml) { if (-not (Test-Path $xml)) { return 0 }; @(([xml](Get-Content $xml -Raw)).SelectNodes("//Launch.Addon[Name='MSFS-CDU']")).Count }

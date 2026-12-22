@@ -24,7 +24,7 @@ iCDU runs on your sim PC. Open it from an iPad, another tablet or a laptop on th
 **Use a trusted private network.** Anyone who can reach the page can operate the CDU. There’s no login. Keep port 8095 off the internet. For simulation only.
 
 1. Open [Releases](https://github.com/TrakDah/iCDU/releases) and look for the **Windows beta**. Choose the `MSFS-CDU-<version>-<commit>.zip` package. Files marked `source` and GitHub’s automatic source downloads are for developers.
-2. Close MSFS, extract the **whole ZIP** and run `Install.cmd`. Read the proposed changes, then type **Y** to install. Keep the address it shows you.
+2. Close MSFS, extract the **whole ZIP** and run `Install.cmd`. Press Enter for the suggested folder and automatic start, or choose your own. Read the proposed changes, then type **Y** to install. Keep the address it shows you.
 3. Start MSFS and load a supported aircraft. On your tablet, open the PC address from the installer, including `:8095`. On an iPad, you can use Safari’s **Add to Home Screen** for quicker access.
 4. If your aircraft uses a **pop-out**, hold **Right Alt** and left-click the captain’s MCDU screen in the cockpit. Leave that window open.
 
@@ -59,12 +59,12 @@ You can share a profile in the thread and submit a pull request for review. Open
 
 Tap the gear or open `/profiles` on your iCDU server to see which aircraft and profile are active. You can assign a profile to one livery or to the aircraft. Review and approve a community profile before using it. If its commands change, iCDU suspends the assignment until you approve it again.
 
-To make your own, open `%LOCALAPPDATA%\MSFS-CDU\user\profiles` and copy `.template` to a folder such as `my-a310`. Edit the copy. Updates replace the template. The [profile guide](user-template/PROFILES.md) also explains how to adjust the side keys on an existing panel.
+To make your own, open `user\profiles` in the folder where you installed iCDU and copy `.template` to a folder such as `my-a310`. Edit the copy. Updates replace the template. The [profile guide](user-template/PROFILES.md) also explains how to adjust the side keys on an existing panel.
 
 ## Help and feedback
 
 - **No video?** Check that the MCDU window is open and unminimized. If the keys do nothing on an iniBuilds Airbus, check Active Pause.
-- **Hidden window after a crash?** With only the MCDU popped out, run `Restore-MCDU-window.cmd`. If multiple windows match, the tool leaves them in place.
+- **Hidden window after a crash?** With only the MCDU popped out, run `Restore-MCDU-window.cmd` in iCDU’s folder. If multiple windows match, the tool leaves them in place.
 - **No text?** Check that `z-msfsdeck-cdu` is in the active Community folder, then restart MSFS.
 - **Updating or removing iCDU?** Close MSFS. Run `Install.cmd` from the new package to upgrade or `Uninstall.cmd` to remove it. See the [installation guide](installer/README.txt) for paths and troubleshooting.
 

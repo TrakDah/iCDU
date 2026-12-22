@@ -30,19 +30,31 @@ Keys always go straight to the aircraft through SimConnect.
 
 INSTALL
 1. Close the sim.
-2. Double-click Install.cmd. It first lists exactly what it will change, and changes nothing until you
-   type Y. Typing anything else cancels with nothing changed.
-   - iCDU (MSFS-CDU.exe) and its own ffmpeg go to %LOCALAPPDATA%\MSFS-CDU and start automatically with the
-     sim (one entry in exe.xml; a backup copy of exe.xml is made first).
+2. Double-click Install.cmd. It asks two questions:
+   - Where should iCDU be installed? Press Enter for the suggested folder (iCDU in your user folder, for example
+     C:\Users\<you>\iCDU), or paste the path of another folder. If a folder is not suitable (Program Files, the
+     simulator's own folders, a folder with other files in it), it says why and asks again.
+   - Start iCDU automatically with the simulator? Press Enter for yes. If you answer n, start iCDU yourself with
+     Start-iCDU.cmd in iCDU's folder. It has no window, and stops when the sim closes or after 10 minutes without
+     the sim.
+   It then lists exactly what it will change, and changes nothing until you type Y. Typing anything else cancels
+   with nothing changed.
+   - iCDU (MSFS-CDU.exe), its own ffmpeg, its logs and your profiles are all in the folder you chose.
+   - With automatic start: one entry in the simulator's exe.xml (a backup copy of exe.xml is made first).
    - A small package goes to your Community folder (z-msfsdeck-cdu). It sends the CDU screen. It replaces two
      shared simulator files with iCDU's own versions; see GLOBAL-OVERRIDES.md.
-   - An example aircraft profile and a guide go to %LOCALAPPDATA%\MSFS-CDU\user\profiles\.template.
+   - An example aircraft profile and a guide go to user\profiles\.template in iCDU's folder.
    - The administrator question is only for the firewall rule (TCP port 8095, Private networks only). You may
      say no; Windows then asks the first time iCDU starts.
-   - Nothing is added to PATH. Everything that was changed is recorded in %LOCALAPPDATA%\MSFS-CDU\install.json.
+   - Nothing is added to PATH. INSTALLED-FILES.txt in iCDU's folder lists everything iCDU has put on this PC, also
+     what is outside that folder. (The uninstaller uses install.json next to it.)
    At the end the installer shows the address to open on the iPad. If the PC has more than one network
    (for example a VPN), it lists them all; use the one on the same router as the iPad.
-   To upgrade, run Install.cmd from the new version: logs, your profiles and your choices are kept.
+   To upgrade, run Install.cmd from the new version. It finds the folder iCDU is in and suggests it, so Enter is
+   enough: logs, your profiles and your choices are kept.
+   To move iCDU, run Install.cmd and paste a new folder. Your profiles and choices are copied there, and the
+   originals stay in user\ in the old folder; the program files and logs in the old folder are deleted.
+   Versions before 1.0.0-beta.3 were always installed in %LOCALAPPDATA%\MSFS-CDU and can be moved the same way.
 3. Start the sim and load a supported aircraft.
 
 NETWORK AND SAFETY
@@ -75,7 +87,7 @@ VIDEO AIRCRAFT (iniBuilds A310, A320neo V2, A321LR, A330)
      Tap again (Show on computer) to put it back where it was.
 The keys work without a popped-out window. iniBuilds aircraft ignore MCDU keys while the sim is in Active Pause.
 Filming uses the ffmpeg.exe that comes with iCDU (in the ffmpeg folder); nothing else is needed.
-If iCDU stops while the window is hidden: double-click Restore-MCDU-window.cmd. It only moves the window when
+If iCDU stops while the window is hidden: double-click Restore-MCDU-window.cmd in iCDU's folder. It only moves the window when
 exactly one popped-out instrument window is open; with several it moves nothing and says so. Close the others and
 run it again.
 
@@ -83,7 +95,7 @@ AIRCRAFT PROFILES
 - Profiles page: tap the gear icon on the CDU page. It shows the loaded aircraft, the profile in use and any
   problems, and lets you choose another profile for this aircraft (all liveries, or only this livery) or go back
   to automatic.
-- Your own (community) profiles: copy %LOCALAPPDATA%\MSFS-CDU\user\profiles\.template to a new folder next to it
+- Your own (community) profiles: copy user\profiles\.template in iCDU's folder to a new folder next to it
   and edit profile.json in the copy; PROFILES.md in that folder explains every line. Do not edit .template itself:
   it is replaced on every upgrade and removed on uninstall. Changes are picked up without a restart.
   An own profile is never used until you choose and approve it on the Profiles page. If its commands change
@@ -95,14 +107,14 @@ AIRCRAFT PROFILES
   is yours and is never changed by the installer.
 
 UNINSTALL
-Double-click Uninstall.cmd (in %LOCALAPPDATA%\MSFS-CDU or in the downloaded folder). It lists what it will
+Double-click Uninstall.cmd in iCDU's folder (or in the downloaded folder: it finds the installation). It lists what it will
 remove and asks first. The exe.xml entry, the Community package, the program files with logs, the example
-profile and the firewall rule are removed. Your own profiles and choices in %LOCALAPPDATA%\MSFS-CDU\user are
+profile and the firewall rule are removed. Your own profiles and choices in user\ in iCDU's folder are
 kept; delete that folder yourself if you do not want them. Other add-ons, other exe.xml entries and the exe.xml
 backup copies are kept.
 
 TROUBLESHOOTING
-- Log file: %LOCALAPPDATA%\MSFS-CDU\logs\msfs-cdu.log
+- Log file: logs\msfs-cdu.log in iCDU's folder
 - The keys work but the screen is empty (text aircraft): z-msfsdeck-cdu is missing from the Community folder,
   or another web CDU package that replaces the same file is installed (only one at a time).
 - The screen is empty (video aircraft): pop out the captain's MCDU (Right Alt + click) and do not minimize it.
@@ -114,5 +126,5 @@ TROUBLESHOOTING
 FILES IN THIS PACKAGE
 README.txt (this file), DISCLAIMER.md, LICENSE (GPL-3.0), THIRD-PARTY-NOTICES.md and licenses\,
 GLOBAL-OVERRIDES.md, VERSION.txt, SHA256SUMS.txt (checksums of every file), Install.cmd, Uninstall.cmd,
-install.ps1, Restore-MCDU-window.cmd, MSFS-CDU.exe, ffmpeg\, profiles\, user-template\, z-msfsdeck-cdu\.
+install.ps1, Start-iCDU.cmd, Restore-MCDU-window.cmd, MSFS-CDU.exe, ffmpeg\, profiles\, user-template\, z-msfsdeck-cdu\.
 The complete source code is published next to this package (MSFS-CDU-<version>-source.zip).

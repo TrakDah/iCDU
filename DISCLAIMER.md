@@ -23,7 +23,7 @@ sections 15 and 16 of the GNU General Public License in `LICENSE`. You use it at
 ## What iCDU changes on your PC
 
 The installer lists every change and asks before making it; `Uninstall.cmd` undoes them (see `README.txt`). In
-short: a program folder in `%LOCALAPPDATA%\MSFS-CDU`, one autostart entry in the simulator's `exe.xml` (backed up
+short: a program folder where you choose, one autostart entry in the simulator's `exe.xml` if you want it (backed up
 first), the Community package `z-msfsdeck-cdu`, and, if you approve it, a Windows Firewall rule for TCP port 8095 on
 Private networks.
 

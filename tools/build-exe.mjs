@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Builds dist/MSFS-CDU-<version>/ (version = package.json + commit, tools/version.mjs) with a standalone MSFS-CDU.exe (Node Single Executable Application:
 // Node + the code in one file, no Node installation needed) and the installation package:
-//   MSFS-CDU.exe, z-msfsdeck-cdu/ (the Community package), install.ps1, Install.cmd, Uninstall.cmd, README.txt, Restore-MCDU-window.cmd
+//   MSFS-CDU.exe, z-msfsdeck-cdu/ (the Community package), install.ps1, Install.cmd, Uninstall.cmd, README.txt, Restore-MCDU-window.cmd,
+//   Start-iCDU.cmd
 // Requires exactly the Node.js version in THIRD-PARTY-NOTICES.md (checked below) and vendor/ffmpeg/. Run: npm run build
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
@@ -66,7 +67,7 @@ console.log(`layout.json: ${writeLayout(path.join(out, 'z-msfsdeck-cdu'))} files
 fs.cpSync(path.join(root, 'profiles'), path.join(out, 'profiles'), { recursive: true });
 // The example profile and the guide; the installer puts them in <installation folder>\user\profiles\.template.
 fs.cpSync(path.join(root, 'user-template'), path.join(out, 'user-template'), { recursive: true });
-for (const f of ['install.ps1', 'Install.cmd', 'Uninstall.cmd', 'README.txt', 'Restore-MCDU-window.cmd']) fs.copyFileSync(path.join(root, 'installer', f), path.join(out, f));
+for (const f of ['install.ps1', 'Install.cmd', 'Uninstall.cmd', 'README.txt', 'Restore-MCDU-window.cmd', 'Start-iCDU.cmd']) fs.copyFileSync(path.join(root, 'installer', f), path.join(out, f));
 // Licenses (IC-02): the GPL text, third-party notices, the license texts and the list of global overrides.
 for (const f of ['LICENSE', 'THIRD-PARTY-NOTICES.md', 'DISCLAIMER.md']) fs.copyFileSync(path.join(root, f), path.join(out, f));
 fs.cpSync(path.join(root, 'licenses'), path.join(out, 'licenses'), { recursive: true });

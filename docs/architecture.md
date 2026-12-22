@@ -52,7 +52,7 @@ The key functions in `aircraft.js` follow a few patterns in practice (prefix + k
 ## 4. Folder structure
 
 ```
-<installation folder>\                       %LOCALAPPDATA%\MSFS-CDU\ (replaced on upgrade)
+<installation folder>\                       chosen in the installer (program files replaced on upgrade)
   MSFS-CDU.exe
   PROFILES.md                                 guide + schema reference
   profiles\                                   OFFICIAL (the core verifies against a built-in list, section 9)
