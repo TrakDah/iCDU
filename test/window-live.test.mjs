@@ -24,6 +24,18 @@ test('Window live: a minimised popout that is only followed stays minimised; a s
   assert.equal((await lock.done)[0]?.iconic, false, 'the selected window is restored');
 });
 
+test('Window live: with several popouts already open, the one opened last is followed', win32, async () => {
+  const three = fakeWindows(3, { wait: 7 });
+  const hwnds = await three.ready;
+  assert.equal(hwnds.length, 3);
+  const out = await runPark(parkScript({ title: TITLE, className: CLS, mode: 'latest' }), 4000);
+  assert.equal(/hwnd:(\d+)/.exec(out)?.[1], hwnds[2], `opened in the order ${hwnds}: ${out}`);
+  // A window already followed is kept when the watcher starts again (Release, or after an error).
+  const again = await runPark(parkScript({ title: TITLE, className: CLS, mode: 'latest', cur: hwnds[0] }), 2500);
+  assert.equal(/hwnd:(\d+)/.exec(again)?.[1], hwnds[0]);
+  await three.done;
+});
+
 test('Window live: restore without a handle does nothing when two windows share the title', win32, async () => {
   const two = fakeWindows(2, { wait: 6 });
   assert.equal((await two.ready).length, 2);

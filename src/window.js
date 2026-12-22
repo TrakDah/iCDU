@@ -57,6 +57,9 @@ $known = @(); $first = $true; $cur = [int64]${Number(cur) || 0}; $sent = -1; $la
 while ($true) {
   $now = @(); $p = [IntPtr]::Zero
   do { $p = [MsfsCduWin]::FindWindowEx([IntPtr]::Zero, $p, ${q(className)}, ${q(title)}); if ($p -ne [IntPtr]::Zero -and (Test-Popout $p)) { $now += [int64]$p } } while ($p -ne [IntPtr]::Zero)
+  # FindWindowEx goes from the top of the z-order down, so reversed the window opened or used last comes last, as in $known.
+  # Without this the oldest popout was followed when several were already open at the start.
+  [array]::Reverse($now)
   $new = if ($first) { @() } else { @($now | Where-Object { $known -notcontains $_ }) }
   $known = @($known | Where-Object { $now -contains $_ }) + @($now | Where-Object { $known -notcontains $_ })
   if ($mode -eq 'lock') {
