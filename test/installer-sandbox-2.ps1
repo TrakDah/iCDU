@@ -110,4 +110,22 @@ foreach ($case in @(@{ n = 'D1'; what = 'ffmpeg\ffmpeg.exe missing'; act = { par
   Check ((Print $p.Root) -eq $before) "$($case.n) the working installation is untouched"
 }
 
+# ---------- E: an incomplete or damaged file list (third review) ----------
+$sums = 'SHA256SUMS.txt'
+foreach ($case in @(@{ n = 'E1'; what = 'an empty SHA256SUMS.txt'; act = { param($d) Set-Content (Join-Path $d $sums) '' } },
+                    @{ n = 'E2'; what = 'a damaged line in SHA256SUMS.txt'; act = { param($d) $l = Get-Content (Join-Path $d $sums); $l[3] = 'not a checksum line'; Set-Content (Join-Path $d $sums) $l } },
+                    @{ n = 'E3'; what = 'the ffmpeg.exe line and ffmpeg.exe both missing'; act = { param($d) Set-Content (Join-Path $d $sums) (Get-Content (Join-Path $d $sums) | Where-Object { $_ -notmatch 'ffmpeg/ffmpeg\.exe$' }); Remove-Item (Join-Path $d 'ffmpeg\ffmpeg.exe') } },
+                    @{ n = 'E4'; what = 'an old unlisted file in profiles'; act = { param($d) Set-Content (Join-Path $d 'profiles\stale-old.json') '{}' } },
+                    @{ n = 'E5'; what = 'a duplicated line in SHA256SUMS.txt'; act = { param($d) $l = @(Get-Content (Join-Path $d $sums)); Set-Content (Join-Path $d $sums) ($l + $l[0]) } })) {
+  $p = New-Profile $case.n; Set-Packages $p.Steam (Join-Path $p.Root 'Packages')
+  $r = Run $p; Check ($r.code -eq 0) "$($case.n) setup install with the complete package"
+  Set-Content (Join-Path $p.Dest 'VERSION.txt') 'MSFS-CDU previous-version-marker'
+  $before = Print $p.Root
+  $bad = Join-Path $p.Root 'bad-package'; Copy-Item -Recurse $Package $bad; & $case.act $bad
+  $r = Run $p @() $bad
+  Check ($r.code -eq 1 -and $r.out -match 'Nothing was changed' -and $r.out -notmatch 'Type Y') "$($case.n) $($case.what): stops before the question`n$($r.out)"
+  Remove-Item -Recurse -Force $bad
+  Check ((Print $p.Root) -eq $before) "$($case.n) the working installation is untouched"
+}
+
 Write-Host "$fails failure(s)"; exit $fails

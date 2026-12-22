@@ -112,16 +112,34 @@ if ($Uninstall) {
   $exeTargets = @(@($exeTargets | Where-Object { Test-Path $_.ExeXml }) + $staleXml)
   $pkgTargets = @(@($pkgTargets | Where-Object { Test-Path $_ }) + $stalePkgs)
 } else {
-  # Every part of the package must be there, byte for byte as built, before anything is changed (second review, D):
-  # each file in SHA256SUMS.txt must exist and match.
+  # Every part of the package must be there, byte for byte as built, before anything is changed (reviews 2 and 3):
+  # SHA256SUMS.txt must be readable with only valid, unique lines; every listed file must exist and match; the essential
+  # files must be listed even if their line was lost; and every file that would be copied must be listed, so that an
+  # old file in a reused folder cannot come along.
   $needed = @($AppItems) + @('user-template', 'SHA256SUMS.txt') + @(if ($pkgTargets.Count) { $Pkg })
   $problems = @($needed | Where-Object { -not (Test-Path (Join-Path $Here $_)) } | ForEach-Object { "missing: $_" })
   if (-not $problems.Count) {
-    foreach ($l in @(Get-Content (Join-Path $Here 'SHA256SUMS.txt') | Where-Object { $_ -match '^[0-9a-fA-F]{64}\s+\S' })) {
-      $hash, $rel = $l -split '\s+', 2
+    $listed = @{}
+    $sumLines = @()
+    try { $sumLines = @(Get-Content -LiteralPath (Join-Path $Here 'SHA256SUMS.txt') -ErrorAction Stop) } catch { $problems += 'SHA256SUMS.txt cannot be read' }
+    foreach ($l in $sumLines) {
+      if ($l -match '^\s*$') { continue }
+      if ($l -notmatch '^([0-9a-fA-F]{64})\s+(\S.*)$') { $problems += "damaged line in SHA256SUMS.txt: $l"; continue }
+      $hash = $Matches[1]; $rel = $Matches[2].Trim() -replace '\\', '/'
+      if ($listed.ContainsKey($rel.ToLower())) { $problems += "listed twice: $rel"; continue }
+      $listed[$rel.ToLower()] = $true
       $f = Join-Path $Here ($rel -replace '/', '\')
       if (-not (Test-Path -LiteralPath $f -PathType Leaf)) { $problems += "missing: $rel" }
       elseif ((Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash -ne $hash.ToUpper()) { $problems += "changed: $rel" }
+    }
+    foreach ($req in @('MSFS-CDU.exe', 'ffmpeg/ffmpeg.exe', 'VERSION.txt', 'install.ps1', "$Pkg/manifest.json")) {
+      if (-not $listed.ContainsKey($req.ToLower())) { $problems += "not in SHA256SUMS.txt: $req" }
+    }
+    foreach ($item in @($AppItems) + @('user-template') + @(if ($pkgTargets.Count) { $Pkg })) {
+      foreach ($f in @(Get-ChildItem -LiteralPath (Join-Path $Here $item) -Recurse -Force -File)) {
+        $rel = $f.FullName.Substring($Here.TrimEnd('\').Length + 1) -replace '\\', '/'
+        if (-not $listed.ContainsKey($rel.ToLower())) { $problems += "not in SHA256SUMS.txt: $rel" }
+      }
     }
   }
   if ($problems.Count) { Write-Host "The installation folder is incomplete or damaged ($(($problems | Select-Object -First 5) -join ', ')$(if ($problems.Count -gt 5) { ', ...' })). Extract the whole ZIP again. Nothing was changed." -ForegroundColor Red; exit 1 }
