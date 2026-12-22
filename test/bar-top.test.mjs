@@ -35,7 +35,8 @@ test('Aircraft without a profile: only the bar and INOP on a dark screen, no key
   assert.ok(CDU_PAGE.includes("setKeyboard(st.sim && !st.supported ? 'none' : st.keyboard);"));
   assert.ok(CDU_PAGE.includes("if (keyboard === 'none') return;"));
   assert.ok(CDU_PAGE.includes(": !st.supported ? 'INOP'"));
-  assert.doesNotMatch(CDU_PAGE, /not supported yet/);
+  assert.match(CDU_PAGE, /<span class="amber">INOP<\/span>\\nAIRCRAFT NOT SUPPORTED/);
+  assert.equal(CDU_PAGE.match(/var DASHES = '(-+)'/)[1].length, 24);
 });
 
 test('Bar: the Boeing and TriStar panels start at the top edge, with any spare room below', () => {

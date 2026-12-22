@@ -38,11 +38,12 @@ export const CDU_PAGE = `<!DOCTYPE html>
   .box { background:#4a4e55; box-shadow:1px 0 0 #4a4e55; } .bs { border-radius:3px 0 0 3px; } .be { border-radius:0 3px 3px 0; } .bs.be { border-radius:3px; }
   #overlay.wait { color:#7a8a8a; font-size:13px; letter-spacing:.04em; }
   #overlay { position:absolute; inset:0; z-index:1; background:var(--scr); border-radius:6px; display:flex; align-items:center; justify-content:center; text-align:center; white-space:pre-line; color:#9aa; font-family:-apple-system,Helvetica,sans-serif; font-weight:normal; font-size:15px; padding:10%; }
-  /* An aircraft without a profile: only the bar and a dark CDU screen with INOP, no keys. */
+  /* An aircraft without a profile: only the bar and a dark CDU screen with INOP (24 characters wide, as on a CDU), no keys. */
   #cdu.inop #top { width:100%; flex:1 1 auto; grid-template-columns:1fr; min-height:0; }
   #cdu.inop #screen { aspect-ratio:auto; }
   #cdu.inop .lsk, #cdu.inop #keys { display:none; }
-  #cdu.inop #overlay { color:#ffb000; font:700 min(17vw,17svh,140px)/1 "Courier New",Menlo,monospace; letter-spacing:.06em; }
+  #cdu.inop #overlay { color:#f2f2f2; font:700 min(6vw,8svh,49px)/1.35 "Courier New",Menlo,monospace; letter-spacing:0; padding:0; }
+  #inop { white-space:pre; }
   #mid { display:flex; align-items:center; gap:2%; }
   #exec-light { width:10%; height:1.1svh; min-height:6px; border-radius:3px; background:#333; margin-left:auto; }
   #exec-light.on { background:#6cf06c; box-shadow:0 0 8px #6cf06c; }
@@ -322,6 +323,8 @@ ${BOEING_HTML}
   }
 
   var lastStatus = {}, videoOn = false;
+  var DASHES = '------------------------';
+  var INOP = '<div id="inop">' + DASHES + '\\n\\n<span class="amber">INOP</span>\\nAIRCRAFT NOT SUPPORTED\\n\\n' + DASHES + '</div>';
   function showStatus(st) {
     lastStatus = st;
     setKeyboard(st.sim && !st.supported ? 'none' : st.keyboard);
@@ -364,7 +367,7 @@ ${BOEING_HTML}
     // Also when the aircraft is not supported: otherwise the previous aircraft's screen would remain.
     window.BoeingCDU.message(msg && (!st.screen || !st.supported) ? msg : '');
     overlay.classList.toggle('wait', !!waiting);
-    if (waiting || (msg && (!st.screen || !st.supported))) { overlay.style.display = ''; overlay.textContent = msg; }
+    if (waiting || (msg && (!st.screen || !st.supported))) { overlay.style.display = ''; if (msg === 'INOP') overlay.innerHTML = INOP; else overlay.textContent = msg; }
     else if (wantVideo) overlay.style.display = 'none';
   }
   // The line select keys' 14-row grid is laid over the MCDU text in the image: the A320's row 0 starts 6.0 % down and row 13

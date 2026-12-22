@@ -10,7 +10,7 @@ Beta software. Program files are named MSFS-CDU.
 - **The picture comes back by itself** on the pop-out aircraft if iCDU is restarted while the page is open.
 - **Windows that open off your screen:** after Hide on computer, MSFS may open a new pop-out where the hidden one is. The bar
   now shows an amber WINDOW OFF SCREEN button; tap it to bring the window to your main screen.
-- **Aircraft without a profile** now show a dark screen with INOP and nothing else but the bar.
+- **Aircraft without a profile** now show a dark CDU screen with INOP, AIRCRAFT NOT SUPPORTED.
 - **The Home Screen icon is named iCDU** instead of CDU. This applies to icons you add from now on.
 
 ## 1.0.0-beta.3 (2026-12-22)
