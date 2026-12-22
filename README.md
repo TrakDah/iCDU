@@ -80,4 +80,4 @@ Bug reports, community profiles and pull requests are welcome. I can’t promise
 
 — **TrakDah**
 
-[Build from source](docs/development.md) · [Architecture](docs/architecture.md) · [Release notes](RELEASE-NOTES.md) · [GPL-3.0-or-later](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md)
+[Contributing](CONTRIBUTING.md) · [Build from source](docs/development.md) · [Architecture](docs/architecture.md) · [Release notes](RELEASE-NOTES.md) · [GPL-3.0-or-later](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md)
