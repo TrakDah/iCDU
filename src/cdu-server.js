@@ -135,7 +135,9 @@ export function startCduServer({ sim, log, profile, profiles = null, video, popo
   const server = http.createServer(async (req, res) => {
     const from = req.socket?.remoteAddress;
     if (!isLocalAddress(from)) { res.writeHead(403); res.end(); return; }
-    const url = new URL(req.url ?? '/', 'http://x');
+    let url;
+    // An address that cannot be parsed ("//") must never become an unhandled rejection: that ends iCDU (main.js).
+    try { url = new URL(req.url ?? '/', 'http://x'); } catch { res.writeHead(400); res.end(); return; }
     try {
       if (req.method === 'OPTIONS') { if (url.pathname.startsWith('/api/profiles')) { res.writeHead(403); res.end(); return; } res.writeHead(204, cors); res.end(); return; }
       if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
