@@ -51,7 +51,8 @@ The CDU page presses keys in your aircraft. Anyone who can open the page can do 
 - Never forward or open port 8095 to the internet (no port forwarding, no "DMZ" for this PC).
 - What iCDU does to limit this: it only answers devices with private (home network) addresses and refuses
   everything else; the firewall rule allows TCP port 8095 on Private networks only; screens and scripts are
-  accepted only from the PC itself; changes on the Profiles page are only accepted from iCDU's own page.
+  accepted only from the PC itself; key presses, the window buttons and profile changes are only accepted from
+  iCDU's own page, not from other web pages.
   There is no password: the network is the boundary.
 - iCDU has no telemetry and contacts no internet service.
 

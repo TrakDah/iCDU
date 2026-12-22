@@ -14,6 +14,7 @@
 import http from 'node:http';
 import os from 'node:os';
 import { normalizeScreen, isLocalAddress } from './cdu.js';
+import { SIM_CALLS, fromOwnPage, fromSimulator } from './request-guard.js';
 import { CDU_PAGE } from './cdu-page.js';
 import { PROFILES_PAGE } from './profiles-page.js';
 
@@ -33,7 +34,7 @@ export function lanAddresses() {
 /**
  * @param {{ sim: import('./sim.js').Sim, log: any, profile: () => object|undefined, video?: import('./video.js').VideoSource, port?: number }} o
  */
-export function startCduServer({ sim, log, profile, profiles = null, video, popout = null, port = CDU_PORT }) {
+export function startCduServer({ sim, log, profile, profiles = null, video, popout = null, port = CDU_PORT, hostname = undefined }) {
   const screens = new Map();      // side -> normalised screen
   const clients = new Set();      // open SSE responses
   let busyUntil = 0;              // the key queue: the next press starts no earlier than this (ms, Date.now)
@@ -132,6 +133,13 @@ export function startCduServer({ sim, log, profile, profiles = null, video, popo
   const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
   const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors }); res.end(JSON.stringify(obj)); };
 
+  // A refused call is logged once per sender, so that the log shows why a page or a script does not work.
+  const seen = new Set();
+  const refused = (path, h) => {
+    const who = `${path} (Origin ${h.origin ?? '-'}, Host ${h.host ?? '-'}, Sec-Fetch-Site ${h['sec-fetch-site'] ?? '-'})`.slice(0, 300);
+    if (seen.size < 50 && !seen.has(who)) { seen.add(who); log.warn(`CDU: refused ${who}`); }
+  };
+
   const server = http.createServer(async (req, res) => {
     const from = req.socket?.remoteAddress;
     if (!isLocalAddress(from)) { res.writeHead(403); res.end(); return; }
@@ -139,7 +147,15 @@ export function startCduServer({ sim, log, profile, profiles = null, video, popo
     // An address that cannot be parsed ("//") must never become an unhandled rejection: that ends iCDU (main.js).
     try { url = new URL(req.url ?? '/', 'http://x'); } catch { res.writeHead(400); res.end(); return; }
     try {
-      if (req.method === 'OPTIONS') { if (url.pathname.startsWith('/api/profiles')) { res.writeHead(403); res.end(); return; } res.writeHead(204, cors); res.end(); return; }
+      // Preflights are only answered for the scripts in the simulator; iCDU's own pages never need one.
+      if (req.method === 'OPTIONS') { if (SIM_CALLS.has(url.pathname)) res.writeHead(204, cors); else res.writeHead(403); res.end(); return; }
+      // Every call that changes something: only from iCDU's own pages or the scripts in the simulator (src/request-guard.js).
+      const simCall = SIM_CALLS.has(url.pathname);
+      if ((simCall || req.method === 'POST') && !(simCall ? fromSimulator : fromOwnPage)(req.headers, hostname)) {
+        refused(url.pathname, req.headers);
+        res.writeHead(403, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ ok: false, error: 'only allowed from iCDU\'s own page' })); return;
+      }
       if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         res.end(CDU_PAGE); return;
@@ -205,13 +221,9 @@ export function startCduServer({ sim, log, profile, profiles = null, video, popo
       }
       if (req.method === 'GET' && url.pathname === '/api/profiles' && profiles) { json(res, 200, profiles.overview()); return; }
       if (req.method === 'POST' && url.pathname.startsWith('/api/profiles/') && profiles) {
-        // Approvals change what is sent to the sim: only iCDU's own page may make them. Another web page
-        // cannot set Content-Type: application/json without a CORS preflight (which is not answered for these), and
-        // Origin must be iCDU itself (protection against CSRF).
-        const origin = req.headers?.origin;
-        if (!/^application\/json\b/i.test(String(req.headers?.['content-type'] ?? '')) || (origin && origin !== `http://${req.headers.host}`)) {
-          res.writeHead(403); res.end(); return;
-        }
+        // Approvals change what is sent to the sim: besides the check above, another web page cannot set
+        // Content-Type: application/json without a CORS preflight (which is not answered for these).
+        if (!/^application\/json\b/i.test(String(req.headers?.['content-type'] ?? ''))) { res.writeHead(403); res.end(); return; }
         const body = JSON.parse((await readBody(req, 4096)) || '{}');
         const op = url.pathname.slice('/api/profiles/'.length);
         const scope = body.scope === 'livery' ? 'livery' : 'aircraft';
