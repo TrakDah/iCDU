@@ -13,7 +13,7 @@ const DEF_TITLE = 3, REQ_TITLE = 3;
 // (M0b), so the identity is read every second until three reads in a row are equal (stable), and again after 15 and 30 s.
 const DEF_IDENT = 4, REQ_IDENT = 4, REQ_LOADED = 5;
 const IDENT_VARS = ['ATC MODEL'];
-const IDENT_POLLS = 20, IDENT_SAME = 3;
+const IDENT_POLLS = 20, IDENT_SAME = 3, IDENT_MISSED = 5;
 
 export class Sim extends EventEmitter {
   constructor(log, { autoConnect = true } = {}) {
@@ -106,7 +106,7 @@ export class Sim extends EventEmitter {
         // Right at the change the aircraft is often not fully loaded: ask at once and again after 5 and 15 s.
         this.refreshInputEvents();
         for (const ms of [5000, 15000]) this.schedule(() => this.refreshInputEvents(), ms);
-        this.idState = { key: '', same: 0, polls: 0, emitted: '', stableKey: null };
+        this.idState = { key: '', same: 0, polls: 0, emitted: '', stableKey: null, missed: 0, last: null };
         this.identity = { aircraftLoaded: '', atcModel: '', title: t, stable: false };
         this.emit('identity', this.identity);
         this.schedule(() => this.requestIdentity(), 1000);
@@ -138,7 +138,7 @@ export class Sim extends EventEmitter {
   /** Read AircraftLoaded and ATC MODEL once. check = a check after the identity has become stable. */
   requestIdentity(check = false) {
     if (!this.ready || (check && !this.idState?.stableKey)) return;
-    this.reading = { aircraftLoaded: '', check };
+    this.reading = { aircraftLoaded: undefined, check };   // undefined = not answered yet; an empty answer is ''
     this.handle.requestSystemState(REQ_LOADED, 'AircraftLoaded');
     this.handle.requestDataOnSimObject(REQ_IDENT, DEF_IDENT, SimConnectConstants.OBJECT_ID_USER, SimConnectPeriod.ONCE, 0);
   }
@@ -146,6 +146,12 @@ export class Sim extends EventEmitter {
   evaluateIdentity() {
     const r = this.reading ?? {}, s = this.idState;
     if (!s) return;
+    if (r.aircraftLoaded === undefined) {
+      // No answer in time (the sim is busy, often while loading): not a reading, ask again. It must never look like another aircraft.
+      if (r.check) { if (++s.missed <= IDENT_MISSED) this.schedule(() => this.requestIdentity(true), 1000); return; }
+      if (++s.polls < IDENT_POLLS) { this.schedule(() => this.requestIdentity(), 1000); return; }
+      if (s.last) { r.aircraftLoaded = s.last.aircraftLoaded; r.atcModel = s.last.atcModel; }
+    } else { s.last = { ...r }; s.missed = 0; }
     const id = { aircraftLoaded: r.aircraftLoaded ?? '', atcModel: r.atcModel ?? '', title: this.title };
     const key = JSON.stringify(id);
     const emit = (stable) => { s.emitted = key; this.identity = { ...id, stable }; this.emit('identity', this.identity); };
