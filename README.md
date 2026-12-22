@@ -1,32 +1,38 @@
 <p align="center">
-  <img src="docs/icdu.svg" width="290" alt="iCDU">
+  <img src="docs/icdu-747.png" width="100%" alt="iCDU — Your aircraft’s CDU. In your browser. A tablet showing the 747-8 CDU beside a Scandinavian Airlines 747 in Microsoft Flight Simulator 2024.">
 </p>
 
-<h1 align="center">Your aircraft’s CDU. In your browser.</h1>
+<h3 align="center">
+  <a href="https://github.com/TrakDah/iCDU/releases/download/v1.0.0-beta.3/MSFS-CDU-1.0.0-beta.3-8d58a5c.zip">Download iCDU for Windows · 1.0.0-beta.3 · ZIP</a>
+</h3>
 
 <p align="center">
-  Free and open source for <strong>Microsoft Flight Simulator 2024</strong> on Windows<br>
-  <a href="https://github.com/TrakDah/iCDU/releases"><strong>Releases</strong></a> ·
-  <a href="installer/README.txt">Installation guide</a> ·
+  <a href="https://github.com/TrakDah/iCDU/releases/tag/v1.0.0-beta.3">Release notes &amp; checksums</a> ·
+  <a href="#get-flying">Quick start</a> ·
   <a href="#supported-aircraft">Aircraft</a> ·
-  <a href="#community-aircraft-support">Community aircraft support</a> ·
-  <a href="https://github.com/TrakDah/iCDU/issues">Report a bug</a>
+  <a href="#community-aircraft-support">Community</a> ·
+  <a href="#help-and-feedback">Help</a>
 </p>
 
-Keep your cockpit view on the PC and put the CDU on your tablet. Tap **LEGS** on the 747, enter a waypoint or check fuel predictions on the A320. Your inputs go to the aircraft in the simulator, and its own flight management system supplies the display.
+Keep the cockpit in view on your PC. Tap **LEGS** on your iPad to check the next waypoint, or enter a route from a laptop. The keys operate the CDU or MCDU in **Microsoft Flight Simulator 2024**, and the aircraft’s own flight management system supplies the display.
 
-iCDU runs on your sim PC. Open it from an iPad, another tablet or a laptop on the same home network. There’s no account to create and no tablet app to install.
+Install iCDU on your Windows sim PC. On your tablet or laptop, all you need is a browser on the same home network. No account or tablet app required.
 
 ## Get flying
 
-**Before you install**, read the [disclaimer](DISCLAIMER.md) and [compatibility notes](docs/GLOBAL-OVERRIDES.md). The Community package overrides two shared simulator scripts. This can affect other add-ons even when you fly a different aircraft.
+> [!IMPORTANT]
+> Use a **trusted private network**. Anyone who can reach the page can operate the CDU. Keep port 8095 off the internet. For simulation only.
+>
+> Before installing, read the [disclaimer](DISCLAIMER.md) and [compatibility notes](docs/GLOBAL-OVERRIDES.md). The Community package overrides two shared simulator scripts. This can affect other add-ons even when you fly a different aircraft.
 
-**Use a trusted private network.** Anyone who can reach the page can operate the CDU. There’s no login. Keep port 8095 off the internet. For simulation only.
+1. **On your PC**, close MSFS. Extract the entire [Windows ZIP](https://github.com/TrakDah/iCDU/releases/download/v1.0.0-beta.3/MSFS-CDU-1.0.0-beta.3-8d58a5c.zip) into an empty folder and run `Install.cmd`.
+2. **Choose a folder and startup mode.** Press Enter at each prompt to accept the defaults. Review the proposed changes, then type **Y** to install. Keep the address the installer shows you.
+3. **Start MSFS** and load a [supported aircraft](#supported-aircraft). If you opted out of automatic start, run `Start-iCDU.cmd` from your installation folder.
+4. **On your tablet**, open the address in your browser, including `:8095`. For a **Pop-out** aircraft, hold <kbd>Right Alt</kbd> and left-click the captain’s MCDU screen in the cockpit. Leave that window open.
 
-1. Open [Releases](https://github.com/TrakDah/iCDU/releases) and look for the **Windows beta**. Choose the `MSFS-CDU-<version>-<commit>.zip` package. Files marked `source` and GitHub’s automatic source downloads are for developers.
-2. Close MSFS, extract the **whole ZIP** and run `Install.cmd`. Press Enter for the suggested folder and automatic start, or choose your own. Read the proposed changes, then type **Y** to install. Keep the address it shows you.
-3. Start MSFS and load a supported aircraft. On your tablet, open the PC address from the installer, including `:8095`. On an iPad, you can use Safari’s **Add to Home Screen** for quicker access.
-4. If your aircraft uses a **pop-out**, hold **Right Alt** and left-click the captain’s MCDU screen in the cockpit. Leave that window open.
+On iPad, use **Add to Home Screen** in Safari to put iCDU one tap away.
+
+[Full installation guide](installer/README.txt) · [What’s been tested in this beta](RELEASE-NOTES.md)
 
 ## Supported aircraft
 
@@ -39,21 +45,29 @@ iCDU runs on your sim PC. Open it from an iPad, another tablet or a laptop on th
 | iniBuilds A310, A320neo V2 (A20N and VIP), A321LR and A330 | Pop-out | Verified |
 | iniBuilds L-1011 TriStar · INS 1 and captain’s PMS | Text | Experimental |
 
-**Text** displays use data from the simulator through the Community package. You can leave the cockpit screen in place. Choose the **787** layout and rotate your tablet to landscape to put the keypad beside the display. The Boeing layout buttons change the panel on your device while the connected aircraft keeps its own commands.
+Profile status reflects testing across builds. See the [beta.3 test notes](RELEASE-NOTES.md) for what has been checked on this build.
 
-**Pop-out** displays share one live video feed from the PC. The Windows package includes FFmpeg. If you also pop out your PFD or other instruments, get the MCDU showing first, then tap **Select window** to keep iCDU on it. Selecting a window resizes it to fit the MCDU. **Hide on computer** moves it off the desktop while the tablet keeps showing it. Tap the eye again to bring it back. Keep the window open and avoid minimizing it.
+### Text displays
 
-**Taking a break?** When you switch apps, iCDU pauses video for that page. Five seconds after the last viewer leaves, the PC stops capturing. Return to the page and the stream reconnects automatically.
+Leave the cockpit display in place. The Community package sends the display text to iCDU.
+
+**Flying the 787?** Choose **787** in the layout switcher and rotate your tablet to landscape to put the keypad beside the display. The Boeing layout buttons change the panel on your device while the connected aircraft keeps its own commands.
+
+### Pop-out displays
+
+iCDU uses one live video feed. FFmpeg is included in the Windows ZIP.
+
+- **Select window** locks iCDU to the MCDU you see on your tablet and resizes that window to fit. Select it before opening a PFD or other instrument.
+- **Hide on computer** moves the selected window off the desktop while the tablet keeps showing it. Tap the eye again to bring it back. Keep the window open and avoid minimizing it.
+- **Switching apps** pauses video for that page. Five seconds after the last viewer leaves, the PC stops capturing. Return to the page and the stream reconnects automatically.
 
 ## Community aircraft support
 
-**Don’t see your aircraft above?** You may already have the most useful thing to offer the project — a copy of the aircraft and time to try it in the sim.
+**Don’t see your aircraft above?** If you own it and can try a profile in the sim, you can help. Even checking whether the captain’s CDU pops out can get another pilot started.
 
-I maintain iCDU and develop support for aircraft I own and fly. Other aircraft are a community effort. One pilot can build a profile, another can test it in a different variant, and a developer can help if the display needs new code.
+I develop support for the aircraft I own and fly. For other aircraft, pilots can team up to build a profile, test it on different variants and find a developer if the display needs new code. Opening a thread doesn’t commit me to buying the aircraft or including it in a release.
 
-[Search the issues](https://github.com/TrakDah/iCDU/issues?q=is%3Aissue) for the developer and model. Join an existing thread or [start a Community aircraft support thread](https://github.com/TrakDah/iCDU/issues/new?template=02-aircraft.yml). Tell other pilots what you can try and where you need help. Even a quick check that the captain’s CDU pops out in MSFS can get someone started.
-
-You can share a profile in the thread and submit a pull request for review. Opening a thread doesn’t commit me to buying the aircraft, developing support or including it in a release.
+[Find your aircraft in Issues](https://github.com/TrakDah/iCDU/issues?q=is%3Aissue+in%3Atitle+aircraft) · [Start an aircraft thread](https://github.com/TrakDah/iCDU/issues/new?template=02-aircraft.yml) · [Share a profile](CONTRIBUTING.md)
 
 ## Make it yours
 
@@ -68,7 +82,9 @@ To make your own, open `user\profiles` in the folder where you installed iCDU an
 - **No text?** Check that `z-msfsdeck-cdu` is in the active Community folder, then restart MSFS.
 - **Updating or removing iCDU?** Close MSFS. Run `Install.cmd` from the new package to upgrade or `Uninstall.cmd` to remove it. See the [installation guide](installer/README.txt) for paths and troubleshooting.
 
-[Open an issue](https://github.com/TrakDah/iCDU/issues) with your iCDU version, aircraft and variant, MSFS version, device, browser and steps to reproduce. Please remove personal paths and network addresses from any log excerpts.
+[Report a bug](https://github.com/TrakDah/iCDU/issues/new?template=01-bug.yml) · [Suggest an improvement](https://github.com/TrakDah/iCDU/issues/new?template=03-idea.yml) · [Browse issues](https://github.com/TrakDah/iCDU/issues)
+
+Please include your iCDU version, aircraft and variant, MSFS version, device, browser and steps to reproduce. Remove personal paths and network addresses from any log excerpts.
 
 ## Development & acknowledgements
 
