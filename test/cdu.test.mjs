@@ -95,6 +95,17 @@ test('Page: an open page from another version reloads once, a current one never'
   c.check('new'); assert.equal(c.reloads(), 0);
 });
 
+test('Page: when iCDU comes back after a restart the video is requested again', () => {
+  const from = CDU_PAGE.indexOf('function connect()'), src = CDU_PAGE.slice(from, CDU_PAGE.indexOf('connect();', from));
+  const asked = [];
+  let es;
+  class FakeSource { constructor() { es = this; } addEventListener() {} }
+  new Function('EventSource', 'setConn', 'requestReconnect', `${src}; connect();`)(FakeSource, () => {}, (why) => asked.push(why));
+  es.onopen(); assert.equal(asked.length, 0);              // the first connection starts nothing extra
+  es.onerror(); es.onerror(); es.onopen(); assert.equal(asked.length, 1);
+  es.onopen(); assert.equal(asked.length, 1);
+});
+
 test('Aircraft title picks the profile', () => {
   assert.equal(profileFor('747-8F')?.id, 'b747-wt');
   assert.equal(profileFor('Boeing 747-8i')?.id, 'b747-wt');
