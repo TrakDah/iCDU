@@ -1,0 +1,55 @@
+name: Report a bug
+description: Something went wrong during installation or while using iCDU.
+title: '[Bug] '
+labels:
+- bug
+body:
+- type: markdown
+  attributes:
+    value: 'Please check for an existing report first. If you see the same problem, add your details there.
+
+
+      Issues are public. Remove names, personal file paths and network addresses from screenshots and log excerpts.'
+- type: input
+  id: version
+  attributes:
+    label: iCDU version
+    description: The downloaded ZIP name is fine. If you cannot find it, enter “unknown”.
+  validations:
+    required: true
+- type: input
+  id: setup
+  attributes:
+    label: What were you using?
+    description: Include the aircraft and developer, MSFS version, device and browser where relevant. For installation problems,
+      include Windows version and Steam or Microsoft Store.
+    placeholder: iniBuilds A310, MSFS 2024, iPad, Safari from the Home Screen
+  validations:
+    required: true
+- type: textarea
+  id: result
+  attributes:
+    label: What happened, and what did you expect?
+    placeholder: The MCDU image stayed blank after I unlocked my iPad. I expected it to reconnect. The keys still worked.
+  validations:
+    required: true
+- type: textarea
+  id: steps
+  attributes:
+    label: How can we reproduce it?
+    description: If it happened only once, describe what you did just before it happened.
+    placeholder: '1. Pop out the MCDU and tap Select window.
+
+      2. Lock the iPad for five minutes.
+
+      3. Unlock it and return to iCDU.'
+  validations:
+    required: true
+- type: textarea
+  id: details
+  attributes:
+    label: Anything else?
+    description: A cropped screenshot, the exact error message or a few relevant log lines can help. Mention any custom profile
+      or other pop-out windows.
+  validations:
+    required: false

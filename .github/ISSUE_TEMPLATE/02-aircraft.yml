@@ -1,0 +1,56 @@
+name: Community aircraft support
+description: Find pilots, profile creators and developers to work on an aircraft together.
+title: '[Aircraft] '
+body:
+  - type: markdown
+    attributes:
+      value: |-
+        Looking for others who fly the same aircraft? Search for the developer and model first. If there’s already a thread, join it and tell the other pilots how you can help.
+
+        Use this thread to find collaborators, share profiles and compare test results. I maintain iCDU and develop support for aircraft I own and fly. Opening a thread doesn’t commit me to buying the aircraft or developing support.
+
+        Please keep add-on files private. Remove personal details and network addresses from anything you share.
+  - type: input
+    id: aircraft
+    attributes:
+      label: Which aircraft and developer?
+      description: Include the model, variant and add-on version if you know it. Put the developer and model in the issue title too.
+      placeholder: Fenix Simulations A320, CFM variant
+    validations:
+      required: true
+  - type: textarea
+    id: unit
+    attributes:
+      label: Which cockpit unit would you like to support?
+      description: Tell us which side of the cockpit you use. If you have tried popping out the display in MSFS, what happened?
+      placeholder: The captain’s MCDU. I can test the display and compare the keys with the cockpit.
+    validations:
+      required: true
+  - type: dropdown
+    id: ownership
+    attributes:
+      label: Do you own this aircraft?
+      options:
+        - 'Yes'
+        - 'No'
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: How would you like to contribute?
+      description: Select any that apply. You can help without writing code.
+      options:
+        - label: I can test in the simulator.
+        - label: I can share technical information or links to public documentation.
+        - label: I can create or adapt a profile.
+        - label: I can contribute code.
+        - label: I’m looking for others interested in this aircraft.
+  - type: textarea
+    id: collaboration
+    attributes:
+      label: What help would you like from other pilots or developers?
+      description: If you’ve already started, tell others what works and what still needs testing.
+      placeholder: I have a profile for one variant. Can someone try the same keys on the other engine variant?
+    validations:
+      required: false

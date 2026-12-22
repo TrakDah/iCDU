@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="284" viewBox="0 0 1240 284" role="img" aria-label="iCDU"><rect width="1240" height="284" rx="38" fill="#10171e"/><g transform="translate(64 55)">
+  <!-- CDU symbol (B) -->
+  <g fill="#FCFCFF">
+    <path d="M0 40h40v14H0zM0 80h40v14H0zM0 120h40v14H0zM288 40h40v14h-40zM288 80h40v14h-40zM288 120h40v14h-40z"></path>
+    <path d="M104 48l48 33v6l-48 33v-15l29-21-29-21zM164 109h60v11h-60z"></path>
+  </g>
+  <rect x="62" y="8" width="204" height="158" rx="12" fill="none" stroke="#70EDF0" stroke-width="15"></rect>
+  <!-- Wide upright lettering (A) -->
+  <g transform="translate(427 8)" fill="#FCFCFF">
+    <g fill="#70EDF0">
+      <rect width="49" height="33" rx="3"></rect>
+      <rect y="46" width="49" height="111" rx="3"></rect>
+    </g>
+    <path d="M273 56h-50V46c0-6-3-9-10-9h-79c-7 0-10 3-10 10v61c0 7 3 10 10 10h79c7 0 10-3 10-9v-6h50v16c0 23-19 38-42 38H117c-24 0-42-16-42-39V39C75 16 93 0 117 0h114c23 0 42 16 42 39z"></path>
+    <path fill-rule="evenodd" d="M289 0h139c29 0 51 20 51 46v65c0 26-22 46-51 46H289zM338 38v80h71c13 0 21-8 21-21V59c0-13-8-21-21-21z"></path>
+    <path d="M493 0h48v108c0 7 4 10 11 10h73c7 0 11-3 11-10V0h49v117c0 24-19 40-43 40H536c-24 0-43-16-43-40z"></path>
+  </g>
+</g></svg>

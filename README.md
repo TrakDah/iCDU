@@ -1,87 +1,83 @@
-# iCDU: the aircraft's CDU on an iPad
+<p align="center">
+  <img src="docs/icdu.svg" width="290" alt="iCDU">
+</p>
 
-iCDU shows the CDU or MCDU of the loaded aircraft in a browser on an iPad on the home network, for Microsoft Flight
-Simulator 2024. There is no FMS logic of its own: the keys press the aircraft's real CDU, and the screen is mirrored
-from it. iCDU is the product name; the program, its files and folders are called MSFS-CDU (kept for compatibility
-with installed versions).
+<h1 align="center">Your aircraft’s CDU. In your browser.</h1>
 
-- User guide (installation, iPad, video aircraft, profiles, uninstall): [`installer/README.txt`](installer/README.txt),
-  shipped as `README.txt`.
-- [`DISCLAIMER.md`](DISCLAIMER.md), [`LICENSE`](LICENSE) (GPL-3.0-or-later),
-  [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md), [`docs/GLOBAL-OVERRIDES.md`](docs/GLOBAL-OVERRIDES.md).
-- Release notes: [`RELEASE-NOTES.md`](RELEASE-NOTES.md).
+<p align="center">
+  Free and open source for <strong>Microsoft Flight Simulator 2024</strong> on Windows<br>
+  <a href="https://github.com/TrakDah/iCDU/releases"><strong>Releases</strong></a> ·
+  <a href="installer/README.txt">Installation guide</a> ·
+  <a href="#supported-aircraft">Aircraft</a> ·
+  <a href="#community-aircraft-support">Community aircraft support</a> ·
+  <a href="https://github.com/TrakDah/iCDU/issues">Report a bug</a>
+</p>
 
-```
-iPad (Safari) <-- home network -->  MSFS-CDU.exe (port 8095)  <-- SimConnect: key presses -->  MSFS 2024
-                                         ^
-                                         +-- HTTP from the Community package z-msfsdeck-cdu: CDU text (text aircraft)
-                                         +-- ffmpeg: video of the popped-out MCDU window (video aircraft)
-```
+Keep your cockpit view on the PC and put the CDU on your tablet. Tap **LEGS** on the 747, enter a waypoint or check fuel predictions on the A320. Your inputs go to the aircraft in the simulator, and its own flight management system supplies the display.
 
-## Aircraft
+iCDU runs on your sim PC. Open it from an iPad, another tablet or a laptop on the same home network. There’s no account to create and no tablet app to install.
 
-Every aircraft is a profile file in [`profiles/`](profiles/) (schema `icdu-profile/1`, design in
-[`docs/architecture.md`](docs/architecture.md)). An aircraft is recognised
-by its SimObject folder and preset (from SimConnect `AircraftLoaded`), not by its livery title.
+## Get flying
 
-| Profile | Aircraft | Keys | Screen | Status |
-|---|---|---|---|---|
-| `b737-wt` | WT 737 MAX | input events `FMC_EV_<key>_1` | text: `msfscdu_737.js` | verified |
-| `b747-wt` | WT 747-8 | input events `FMC_B747_1_*`, CLR as H events | text: `msfsdeck_cdu_export.js` | verified |
-| `b787-wt` | WT 787-10, HorizonSim 787-9 | input events `FMC_AS01B_1_*`; LSKs, page keys and CLR clicked in the MFD | text: `msfscdu_787.js` | verified |
-| `cj4-wt` | WT Citation CJ4 | through the screen script (`wt-cj4-fmc`) | text: `msfscdu_737.js` (WT FMC) | verified |
-| `fbw-a32nx` | FlyByWire A32NX | through the screen script (`fbw-mcdu`) | text: `msfscdu_fbw.js` | verified |
-| `a310-ini` | iniBuilds A310 | L-vars | video | verified |
-| `a320-ini`, `a321-ini`, `a330-ini` | iniBuilds A320neo V2, A321LR, A330 (base `.base/ini-airbus`) | L-vars `L:INI_MCDU1_*` | video | verified |
-| `l1011-ini` | iniBuilds L-1011 TriStar (INS 1 + captain's PMS, own panel) | H events; INS rotaries as input events | text: `msfscdu_l1011.js` | experimental |
+**Before you install**, read the [disclaimer](DISCLAIMER.md) and [compatibility notes](docs/GLOBAL-OVERRIDES.md). The Community package overrides two shared simulator scripts. This can affect other add-ons even when you fly a different aircraft.
 
-Users can add their own profiles and personal overrides next to the program (`user\`); see
-[`user-template/PROFILES.md`](user-template/PROFILES.md). Official profiles are checked against a SHA-256 manifest
-built into the exe; community profiles are used only after the user approves them on the Profiles page (`/profiles`).
+**Use a trusted private network.** Anyone who can reach the page can operate the CDU. There’s no login. Keep port 8095 off the internet. For simulation only.
 
-## Text aircraft: how the screens are read
+1. Open [Releases](https://github.com/TrakDah/iCDU/releases) and look for the **Windows beta**. Choose the `MSFS-CDU-<version>-<commit>.zip` package. Files marked `source` and GitHub’s automatic source downloads are for developers.
+2. Close MSFS, extract the **whole ZIP** and run `Install.cmd`. Read the proposed changes, then type **Y** to install. Keep the address it shows you.
+3. Start MSFS and load a supported aircraft. On your tablet, open the PC address from the installer, including `:8095`. On an iPad, you can use Safari’s **Add to Home Screen** for quicker access.
+4. If your aircraft uses a **pop-out**, hold **Right Alt** and left-click the captain’s MCDU screen in the cockpit. Leave that window open.
 
-An MSFS package can replace a file in another package by putting a file at the same virtual path. The aircraft's own
-CDU html files live in packages that win over Community, so the scripts are loaded by a small loader appended to a
-shared base file each instrument already loads: `JS/dataStorage.js` (737, 747, 787, CJ4, A32NX) and
-`NavSystems/Shared/Templates/Highlight/Highlight.js` (L-1011 only; its INS does not load dataStorage.js). Both files
-are iCDU's own implementations of the interface (`docs/dataStorage-interface.md`, `docs/highlight-interface.md`),
-tested against the original, with no Asobo code. The scripts read the CDU text from the DOM (or from the renderer on
-the 747) and post it to `http://127.0.0.1:8095/api/sync`. Same method as
-[lesoreilly/MSFS24-WebCDUs](https://github.com/lesoreilly/MSFS24-WebCDUs) (GPL, no code copied). Risks and the check
-before each release: [`docs/GLOBAL-OVERRIDES.md`](docs/GLOBAL-OVERRIDES.md).
+## Supported aircraft
 
-## Video aircraft
+| Aircraft | Display | Profile status |
+|---|---|---|
+| Working Title Boeing 737 MAX and 747-8 | Text | Verified |
+| Working Title Boeing 787-10 and HorizonSim 787-9 (Trent) | Text | Verified |
+| Working Title Cessna Citation CJ4 | Text | Verified |
+| FlyByWire A32NX | Text | Verified |
+| iniBuilds A310, A320neo V2 (A20N and VIP), A321LR and A330 | Pop-out | Verified |
+| iniBuilds L-1011 TriStar · INS 1 and captain’s PMS | Text | Experimental |
 
-The popped-out MCDU window (class `AceApp`, title `WASMINSTRUMENT`, owned by the simulator process) is filmed with
-iCDU's own minimal ffmpeg (`gfxcapture`, [`docs/ffmpeg-build.md`](docs/ffmpeg-build.md)), 15 fps, 512 px wide, served
-as MJPEG on `/video.mjpg` while a browser is connected. Unselected, iCDU follows the window popped out last and never
-moves or resizes any window. "Select window" binds to that one window and sizes it to the MCDU; "Hide on computer"
-moves it off-screen; both are undone on release and on exit. `MSFS-CDU.exe --restore-window`
-(`Restore-MCDU-window.cmd`) brings a hidden window back after a crash. Environment: `MSFS_CDU_FPS`, `MSFS_CDU_FFMPEG`.
+**Text** displays use data from the simulator through the Community package. You can leave the cockpit screen in place. Choose the **787** layout and rotate your tablet to landscape to put the keypad beside the display. The Boeing layout buttons change the panel on your device while the connected aircraft keeps its own commands.
 
-## Build and release
+**Pop-out** displays share one live video feed from the PC. The Windows package includes FFmpeg. If you also pop out your PFD or other instruments, get the MCDU showing first, then tap **Select window** to keep iCDU on it. Selecting a window resizes it to fit the MCDU. **Hide on computer** moves it off the desktop while the tablet keeps showing it. Tap the eye again to bring it back. Keep the window open and avoid minimizing it.
 
-- `npm run build` builds `dist/MSFS-CDU-<version>/` and its zip: a standalone `MSFS-CDU.exe` (Node SEA, no Node
-  needed), ffmpeg, the Community package, the official profiles, the profile template, the installer, the user
-  documentation and licences, `VERSION.txt` and `SHA256SUMS.txt`. From a clean working copy it also writes
-  `MSFS-CDU-<version>-source.zip` (`git archive` of the same commit) and copies the FFmpeg source tarball. The build
-  stops if a bundled npm package or the Node version is missing from `THIRD-PARTY-NOTICES.md`.
-- `npm run release` builds and then collects a clean build into `release/iCDU <version>/` with `SHA256SUMS.txt`
-  and `RELEASE-NOTES.md`, after checking that every artifact carries the same version.
-- The version is `package.json` + commit (`1.0.0-beta.2+abc1234`, `.dirty` for a working copy with changes). The
-  Community package's `package_version` is the `X.Y.Z` part.
-- Unsigned: Windows SmartScreen may warn the first time.
+**Taking a break?** When you switch apps, iCDU pauses video for that page. Five seconds after the last viewer leaves, the PC stops capturing. Return to the page and the stream reconnects automatically.
 
-## Development
+## Community aircraft support
 
-1. Once: `npm install` (Node 20 or later). Tests: `npm test`.
-2. Run: double-click `MSFS-CDU.cmd` (or `npm start`). The log goes to `logs/msfs-cdu.log`.
-3. Sim package: `node tools/cdu-package.mjs "<your Community folder>"`, then restart the sim (Community packages load
-   only at start).
+**Don’t see your aircraft above?** You may already have the most useful thing to offer the project — a copy of the aircraft and time to try it in the sim.
 
-## Security
+I maintain iCDU and develop support for aircraft I own and fly. Other aircraft are a community effort. One pilot can build a profile, another can test it in a different variant, and a developer can help if the display needs new code.
 
-The server answers only private addresses (10.x, 172.16-31.x, 192.168.x, link-local); screens and script commands
-are accepted only from the PC itself; profile changes only with a JSON body from iCDU's own page. No login: anyone on
-the home network can press the CDU. No telemetry, no internet services.
+[Search the issues](https://github.com/TrakDah/iCDU/issues?q=is%3Aissue) for the developer and model. Join an existing thread or [start a Community aircraft support thread](https://github.com/TrakDah/iCDU/issues/new?template=02-aircraft.yml). Tell other pilots what you can try and where you need help. Even a quick check that the captain’s CDU pops out in MSFS can get someone started.
+
+You can share a profile in the thread and submit a pull request for review. Opening a thread doesn’t commit me to buying the aircraft, developing support or including it in a release.
+
+## Make it yours
+
+Tap the gear or open `/profiles` on your iCDU server to see which aircraft and profile are active. You can assign a profile to one livery or to the aircraft. Review and approve a community profile before using it. If its commands change, iCDU suspends the assignment until you approve it again.
+
+To make your own, open `%LOCALAPPDATA%\MSFS-CDU\user\profiles` and copy `.template` to a folder such as `my-a310`. Edit the copy. Updates replace the template. The [profile guide](user-template/PROFILES.md) also explains how to adjust the side keys on an existing panel.
+
+## Help and feedback
+
+- **No video?** Check that the MCDU window is open and unminimized. If the keys do nothing on an iniBuilds Airbus, check Active Pause.
+- **Hidden window after a crash?** With only the MCDU popped out, run `Restore-MCDU-window.cmd`. If multiple windows match, the tool leaves them in place.
+- **No text?** Check that `z-msfsdeck-cdu` is in the active Community folder, then restart MSFS.
+- **Updating or removing iCDU?** Close MSFS. Run `Install.cmd` from the new package to upgrade or `Uninstall.cmd` to remove it. See the [installation guide](installer/README.txt) for paths and troubleshooting.
+
+[Open an issue](https://github.com/TrakDah/iCDU/issues) with your iCDU version, aircraft and variant, MSFS version, device, browser and steps to reproduce. Please remove personal paths and network addresses from any log excerpts.
+
+## Development & acknowledgements
+
+I started iCDU because I wanted to use an old iPad to operate the CDU in the 747. Then I loaded another aircraft.
+
+I design and test iCDU in my spare time, with extensive help from Claude and ChatGPT on implementation, architecture, interface design and debugging. The name started as a joke between friends. *I see, do you?*
+
+Bug reports, community profiles and pull requests are welcome. I can’t promise a response time. Occasionally I like to actually fly. 🙂
+
+— **TrakDah**
+
+[Build from source](docs/development.md) · [Architecture](docs/architecture.md) · [Release notes](RELEASE-NOTES.md) · [GPL-3.0-or-later](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md)
