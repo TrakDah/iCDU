@@ -2,7 +2,7 @@
 
 Beta software. Program files are named MSFS-CDU.
 
-## Unreleased
+## 1.0.0-beta.4 (2026-12-22)
 
 - **The page updates itself:** after an update of iCDU, a page or Home Screen icon that is still open loads the new version when
   it reconnects. Coming from beta.3 or earlier, close it and open it again once (or add the icon again).
@@ -12,6 +12,17 @@ Beta software. Program files are named MSFS-CDU.
   now shows an amber WINDOW OFF SCREEN button; tap it to bring the window to your main screen.
 - **Aircraft without a profile** now show a dark CDU screen with INOP, AIRCRAFT NOT SUPPORTED.
 - **The Home Screen icon is named iCDU** instead of CDU. This applies to icons you add from now on.
+
+What was checked for this version:
+
+- Automated tests, and the page in a desktop browser.
+- In the simulator, with builds from the same day: automatic start and closing with the sim (beta.3); switching 747-8 to
+  A310 and back to the 747-8 in one session; display, keys, Select window and Hide on computer; the window restore tool after
+  a crash; the picture coming back after a restart of iCDU; several pop-outs at once, with windows opening off the screen; the
+  EFB and an aircraft without a profile (DHC-6) with the files in `GLOBAL-OVERRIDES.md` replaced.
+- **Not yet tried:** this exact version in the simulator; the final look of the amber button and the INOP page on an iPad;
+  upgrading and uninstalling a real installation; the A320neo V2, A321LR, A330 and L-1011 with this version. The aircraft
+  marked "verified" in `README.txt` were verified with earlier versions.
 
 ## 1.0.0-beta.3 (2026-12-22)
 

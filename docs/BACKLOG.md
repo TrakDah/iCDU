@@ -1,6 +1,6 @@
 # Backlog
 
-Known improvements that are not scheduled. There is a feature freeze until 1.0.0-beta.3; nothing here is started before it.
+Known improvements that are not scheduled. Nothing here is started without a decision first.
 From the code review of `9f7de02` (2026-12-22). "Reproduced" means that it was shown with a test, "read" that it follows
 from the code.
 
