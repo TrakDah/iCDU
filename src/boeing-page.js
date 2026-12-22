@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The Boeing CDU (737 MAX, 747-8, 787) on the iPad. The look follows the approved design prototype
 // (iCDU-Boeing.html, 2026-12-19): layout, colours, typography and proportions from there, without demo functions.
-// Two independent values (prototype v5): layout is chosen by the user in the bar at the bottom (737 MAX / 747-8 / 787,
+// Two independent values (prototype v5): layout is chosen by the user in the bar at the top (737 MAX / 747-8 / 787,
 // stored in the browser) and controls the whole geometry, colours, EXEC lamp and where the scratchpad sits; model comes from
 // the connected aircraft (status.keyboard: b737, boeing = 747, b787) and controls which commands exist.
 // Without a stored choice the aircraft's own layout is used. The 787 layout exists in portrait and landscape.
@@ -9,7 +9,7 @@
 // NOTE: embedded in a template literal in cdu-page.js, so no backticks and no dollar-brace here.
 
 export const BOEING_CSS = String.raw`
-#boeing{display:none;position:fixed;inset:0;place-items:center;background:#0d0f12;color:#e4e6ea;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+#boeing{display:none;position:fixed;inset:0;place-items:start center;background:#0d0f12;color:#e4e6ea;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
 #boeing.on{display:grid}
 #boeing *{box-sizing:border-box;-webkit-touch-callout:none}
 #boeing button{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;padding:0;border:0;background:none;box-shadow:none;border-radius:0}
@@ -97,14 +97,6 @@ export const BOEING_CSS = String.raw`
 
 export const BOEING_HTML = String.raw`
 <div id="boeing"><div id="holder"><main id="bdeck" class="t787 g787">
-<section id="panel" aria-label="Boeing CDU">
-<div id="face">
-<div id="display" role="img"></div><div id="msg"></div><div id="sides"></div>
-<div id="scratch" role="status"></div>
-</div>
-<div id="commands"></div>
-<div id="physical"><div id="qwerty"></div><div id="numbers"></div><div id="repeat"></div></div>
-</section>
 <nav id="base" aria-label="Layout">
 <b>iCDU</b>
 <button data-profile="737">737 MAX</button>
@@ -115,6 +107,14 @@ export const BOEING_HTML = String.raw`
 <span id="conn2"></span>
 <a class="proflink" href="/profiles" aria-label="Aircraft profiles (settings)" title="Aircraft profiles"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g fill="currentColor"><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(0 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(45 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(90 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(135 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(180 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(225 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(270 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(315 12 12)"/></g><circle cx="12" cy="12" r="5.6" fill="none" stroke="currentColor" stroke-width="3.4"/></svg></a>
 </nav>
+<section id="panel" aria-label="Boeing CDU">
+<div id="face">
+<div id="display" role="img"></div><div id="msg"></div><div id="sides"></div>
+<div id="scratch" role="status"></div>
+</div>
+<div id="commands"></div>
+<div id="physical"><div id="qwerty"></div><div id="numbers"></div><div id="repeat"></div></div>
+</section>
 </main></div></div>
 `;
 

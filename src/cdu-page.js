@@ -41,7 +41,6 @@ export const CDU_PAGE = `<!DOCTYPE html>
   #mid { display:flex; align-items:center; gap:2%; }
   #exec-light { width:10%; height:1.1svh; min-height:6px; border-radius:3px; background:#333; margin-left:auto; }
   #exec-light.on { background:#6cf06c; box-shadow:0 0 8px #6cf06c; }
-  #conn { font-size:12px; color:#9aa; }
   /* The keyboards (Boeing/Airbus): 18 narrow columns. Page keys 3 wide, letters/digits 2 wide,
      the digits on the left under MENU/NAV RAD/PREV/NEXT, the letters A-Z + SP DEL / CLR on the right. */
   #keys { flex:1 1 auto; display:grid; grid-template-columns:repeat(18,1fr); gap:0.8svh 0.6%; min-height:0; }
@@ -70,12 +69,11 @@ export const CDU_PAGE = `<!DOCTYPE html>
   #cdu.kb-a310 button.down { background:#3b424b; }
   #cdu.kb-a310 [data-key="CLR"] { font-size:clamp(11px,1.9svh,19px); }   /* CLR fits in the round key */
   #video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:none; background:#000; border-radius:6px; }
-  /* The product bar for the video aircraft (iniBuilds), following the iCDU-Select-Hide-A5 prototype (2026-12-21): the logo
+  /* The product bar at the top (all aircraft here; Select and Hide only for the video aircraft, iniBuilds), following the iCDU-Select-Hide-A5 prototype (2026-12-21): the logo
      "iCDU", Select and Hide as icon buttons and the connection on the right. The colour shows the state (white = off,
      teal = on), the icon shows what the next press does. */
-  #prodbar { display:none; flex:0 0 auto; align-items:center; gap:8px; padding:10px 12px; margin:0 -10px 8px; border-bottom:2px solid #34393e; background:#0b0e11; }
-  #cdu.video #prodbar { display:flex; }
-  #cdu.video #mid { display:none; }
+  #prodbar { display:flex; flex:0 0 auto; align-items:center; gap:8px; padding:10px 12px; margin:0 -10px 8px; border-bottom:2px solid #34393e; background:#0b0e11; }
+  #cdu:not(.video) #lockbtn, #cdu:not(.video) #hidebtn { display:none; }
   #prodbar .logo { height:18px; width:auto; margin-right:12px; flex-shrink:0; display:block; }
   #prodbar button { touch-action:manipulation; cursor:pointer; background:#252b32; border:1px solid #515b63; border-radius:6px; color:#e2e7ec;
     width:52px; height:46px; padding:0; display:grid; place-items:center; flex-shrink:0; box-shadow:none; }
@@ -100,7 +98,7 @@ ${BOEING_CSS}
     <div id="screen"><img id="video" alt=""><div id="overlay">Connecting…</div></div>
     <div class="lsk" id="lskR"></div>
   </div>
-  <div id="mid"><span id="conn"></span><div id="exec-light" title="EXEC"></div></div>
+  <div id="mid"><div id="exec-light" title="EXEC"></div></div>
   <div id="keys"></div>
 </div>
 ${TRISTAR_HTML}
@@ -112,7 +110,7 @@ ${BOEING_HTML}
   var ROWS = 14, COLS = 24, drawnCols = 24, rowHtml = [];
   var lskL = document.getElementById('lskL'), lskR = document.getElementById('lskR');
   var screen = document.getElementById('screen'), overlay = document.getElementById('overlay');
-  var video = document.getElementById('video'), keys = document.getElementById('keys'), conn = document.getElementById('conn'), execLight = document.getElementById('exec-light');
+  var video = document.getElementById('video'), keys = document.getElementById('keys'), execLight = document.getElementById('exec-light');
 
   var conn3 = document.getElementById('conn3'), hidebtn = document.getElementById('hidebtn'), lockbtn = document.getElementById('lockbtn');
   var hidden = false, locked = false;
@@ -135,7 +133,7 @@ ${BOEING_HTML}
   setIcon(hidebtn, 'hide', false, 'Hide on computer: move this window off your screen (iCDU still shows it; also selects it)');
   lockbtn.onclick = function () { lockbtn.disabled = true; popout('lock=' + (locked ? '0' : '1')); };
   hidebtn.onclick = function () { hidebtn.disabled = true; popout('hide=' + (hidden ? '0' : '1')); };
-  function setConn(t) { conn.textContent = t; conn3.textContent = t; if (window.TriStar) window.TriStar.status(t); if (window.BoeingCDU) window.BoeingCDU.status(t); }
+  function setConn(t) { conn3.textContent = t; if (window.TriStar) window.TriStar.status(t); if (window.BoeingCDU) window.BoeingCDU.status(t); }
   function btn(parent, key, label, cls) {
     var b = document.createElement('button');
     b.textContent = label; b.dataset.key = key; if (cls) b.className = cls;
@@ -254,7 +252,7 @@ ${BOEING_HTML}
     document.getElementById('cdu').style.display = own ? 'none' : '';
     window.TriStar.show(kind === 'l1011');
     window.BoeingCDU.show(BOEING[kind] ? kind : null);
-    execLight.style.visibility = kind === 'airbus' || kind === 'a310' || kind === 'l1011' ? 'hidden' : '';
+    execLight.parentNode.style.display = kind === 'cj4' ? '' : 'none';   // the only one here with an EXEC lamp
   }
   setKeyboard('boeing');
 

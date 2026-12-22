@@ -6,7 +6,7 @@
 // NOTE: embedded in a template literal in cdu-page.js, so no backticks and no dollar-brace here.
 
 export const TRISTAR_CSS = String.raw`
-#tristar{display:none;position:fixed;inset:0;place-items:center;background:#101316;color:#e3e7ea;font:600 16px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+#tristar{display:none;position:fixed;inset:0;place-items:start center;background:#101316;color:#e3e7ea;font:600 16px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
 #tristar.on{display:grid}
 #tristar *{box-sizing:border-box;-webkit-touch-callout:none}
 #tristar #box{position:relative}
@@ -79,10 +79,13 @@ export const TRISTAR_CSS = String.raw`
 #tristar footer{height:55px;display:flex;align-items:center;gap:10px;padding:5px 8px;color:#a0aab6;font-size:14px}
 #tristar footer b{font-size:16px;letter-spacing:.5px;color:#c7cfd5}
 #tristar #feedback{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;letter-spacing:.1px}
+#tristar .proflink{width:58px;height:46px;display:grid;place-items:center;color:#b5bcc1;border:1px solid #394046;border-radius:6px;background:#202529}
+#tristar #feedback{text-align:right}
 `;
 
 export const TRISTAR_HTML = String.raw`
 <div id="tristar"><div id="box"><main id="deck">
+<footer><b>iCDU · L-1011</b><output id="feedback" aria-live="polite"></output><a class="proflink" href="/profiles" aria-label="Aircraft profiles (settings)" title="Aircraft profiles"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g fill="currentColor"><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(0 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(45 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(90 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(135 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(180 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(225 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(270 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(315 12 12)"/></g><circle cx="12" cy="12" r="5.6" fill="none" stroke="currentColor" stroke-width="3.4"/></svg></a></footer>
 <section id="tins" aria-label="INS">
 <i class="screw"></i><i class="screw r"></i>
 <div id="coords" class="inset"><div class="led" id="lat"></div><div class="led" id="lon"></div></div>
@@ -113,7 +116,6 @@ export const TRISTAR_HTML = String.raw`
 <button class="dark" data-tk="PAD_PMS_CPT_STATUS">STATUS</button><button class="dark" data-tk="PAD_PMS_CPT_PERF_MGT">PERF MGT</button><button class="dark" data-tk="PAD_PMS_CPT_BACK">BCK</button><button class="dark" data-tk="PAD_PMS_CPT_FWD">FWD</button>
 </div>
 </section>
-<footer><b>iCDU · L-1011</b><output id="feedback" aria-live="polite"></output></footer>
 </main></div></div>
 `;
 
