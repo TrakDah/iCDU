@@ -30,6 +30,14 @@ test('Bar: also shown for text aircraft without a panel of their own; Select and
   assert.match(CDU_PAGE, /#cdu:not\(\.video\) #lockbtn, #cdu:not\(\.video\) #hidebtn \{ display:none; \}/);
 });
 
+test('Aircraft without a profile: only the bar and INOP on a dark screen, no keys and no text from the previous aircraft', () => {
+  assert.match(CDU_PAGE, /#cdu\.inop \.lsk, #cdu\.inop #keys \{ display:none; \}/);
+  assert.ok(CDU_PAGE.includes("setKeyboard(st.sim && !st.supported ? 'none' : st.keyboard);"));
+  assert.ok(CDU_PAGE.includes("if (keyboard === 'none') return;"));
+  assert.ok(CDU_PAGE.includes(": !st.supported ? 'INOP'"));
+  assert.doesNotMatch(CDU_PAGE, /not supported yet/);
+});
+
 test('Bar: the Boeing and TriStar panels start at the top edge, with any spare room below', () => {
   for (const id of ['boeing', 'tristar']) assert.ok(CDU_PAGE.includes(`#${id}{display:none;position:fixed;inset:0;place-items:start center;`), id);
 });

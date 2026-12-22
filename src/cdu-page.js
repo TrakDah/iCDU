@@ -38,6 +38,11 @@ export const CDU_PAGE = `<!DOCTYPE html>
   .box { background:#4a4e55; box-shadow:1px 0 0 #4a4e55; } .bs { border-radius:3px 0 0 3px; } .be { border-radius:0 3px 3px 0; } .bs.be { border-radius:3px; }
   #overlay.wait { color:#7a8a8a; font-size:13px; letter-spacing:.04em; }
   #overlay { position:absolute; inset:0; z-index:1; background:var(--scr); border-radius:6px; display:flex; align-items:center; justify-content:center; text-align:center; white-space:pre-line; color:#9aa; font-family:-apple-system,Helvetica,sans-serif; font-weight:normal; font-size:15px; padding:10%; }
+  /* An aircraft without a profile: only the bar and a dark CDU screen with INOP, no keys. */
+  #cdu.inop #top { width:100%; flex:1 1 auto; grid-template-columns:1fr; min-height:0; }
+  #cdu.inop #screen { aspect-ratio:auto; }
+  #cdu.inop .lsk, #cdu.inop #keys { display:none; }
+  #cdu.inop #overlay { color:#ffb000; font:700 min(17vw,17svh,140px)/1 "Courier New",Menlo,monospace; letter-spacing:.06em; }
   #mid { display:flex; align-items:center; gap:2%; }
   #exec-light { width:10%; height:1.1svh; min-height:6px; border-radius:3px; background:#333; margin-left:auto; }
   #exec-light.on { background:#6cf06c; box-shadow:0 0 8px #6cf06c; }
@@ -227,6 +232,8 @@ ${BOEING_HTML}
     },
     // L-1011 TriStar: no CDU, a dedicated panel (src/tristar-page.js) is shown instead.
     l1011: function () {},
+    // No profile for the aircraft: no keys, the screen says INOP.
+    none: function () {},
     // As on the A320 MCDU: AIRPORT and the arrows above the digits, OVFY next to CLR.
     airbus: function () {
       keys.style.gridTemplateRows = 'repeat(9,1fr)';
@@ -258,6 +265,7 @@ ${BOEING_HTML}
     if (!KEYBOARDS[kind] || kind === keyboard) return;
     keyboard = kind; keys.innerHTML = ''; KEYBOARDS[kind]();
     document.getElementById('cdu').classList.toggle('kb-a310', kind === 'a310');
+    document.getElementById('cdu').classList.toggle('inop', kind === 'none');
     // Dedicated panels: TriStar (INS + PMS) and Boeing (the prototype's look, src/boeing-page.js).
     var own = kind === 'l1011' || BOEING[kind];
     document.getElementById('cdu').style.display = own ? 'none' : '';
@@ -281,6 +289,7 @@ ${BOEING_HTML}
   }
 
   function draw(s) {
+    if (keyboard === 'none') return;   // the previous aircraft's text
     if (keyboard === 'l1011') { window.TriStar.draw(s); return; }
     if (BOEING[keyboard]) { window.BoeingCDU.draw(s); return; }
     setRows(s.rows.length);
@@ -313,7 +322,7 @@ ${BOEING_HTML}
   var lastStatus = {}, videoOn = false;
   function showStatus(st) {
     lastStatus = st;
-    setKeyboard(st.keyboard);
+    setKeyboard(st.sim && !st.supported ? 'none' : st.keyboard);
     lskLines = st.lskLines || null;
     // Video screen (e.g. iniBuilds A320): the image from the popped-out MCDU window instead of the text grid.
     var wantVideo = st.supported && st.screenType === 'video';
@@ -331,7 +340,7 @@ ${BOEING_HTML}
       + 'iCDU shows the window you popped out last. Tap the window button to keep it (it is sized to the MCDU); the eye button also moves it off your screen.\\n\\n'
       + 'The keys already work. iniBuilds aircraft ignore MCDU keys while the sim is in Active Pause.';
     var msg = !st.sim ? 'Waiting for Microsoft Flight Simulator…'
-      : !st.supported ? 'INOP\\nThis aircraft is not supported yet (737 MAX, 747-8, 787, iniBuilds A320neo V2, A321LR, A330, A310, the CJ4, the FlyByWire A32NX and the L-1011 TriStar are).'
+      : !st.supported ? 'INOP'
       : !st.screen && st.screenType === 'video' ? videoHelp + (st.videoError && !/No such file/.test(st.videoError) ? '\\n\\n(' + st.videoError + ')' : '')
       : !st.screen ? 'The keys work, but no screen is coming from the sim. Is the z-msfsdeck-cdu package in your Community folder?'
       : '';
@@ -339,7 +348,7 @@ ${BOEING_HTML}
     // or the instructions. The instructions are only shown when there is no popped-out window.
     var waiting = st.sim && wantVideo && videoWaiting && (st.popout || st.screen);
     if (waiting) msg = videoReconnecting ? 'Reconnecting…' : 'Connecting…';
-    setConn(msg ? msg.split('\\n')[0] : 'Connected' + (st.name ? ': ' + st.name : ''));
+    setConn(msg && msg !== 'INOP' ? msg.split('\\n')[0] : 'Connected' + (st.name ? ': ' + st.name : ''));
     hidden = !!st.hidePopout; locked = !!st.lockPopout;
     setIcon(lockbtn, locked ? 'release' : 'select', locked, locked
       ? 'Release window: give it back its size and follow the next window you pop out'
