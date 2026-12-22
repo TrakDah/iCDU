@@ -18,14 +18,16 @@ Beta software. Program files are named MSFS-CDU.
 What was checked for this version:
 
 - Automated tests, and the page in a desktop browser.
+- In the simulator, with this exact version: the 747-8 and the A310, with automatic start, display and keys, and a pop-out
+  that opened off the screen brought back with the amber button.
 - In the simulator, with builds from the same day: automatic start and closing with the sim (beta.3); switching 747-8 to
-  A310 and back to the 747-8 in one session; display, keys, Select window and Hide on computer; the window restore tool after
+  A310 and back to the 747-8 in one session; Select window and Hide on computer; the window restore tool after
   a crash; the picture coming back after a restart of iCDU; several pop-outs at once, with windows opening off the screen; the
   EFB and an aircraft without a profile (DHC-6) with the files in `GLOBAL-OVERRIDES.md` replaced.
-- On a real PC, with a build from the same day: upgrading from beta.3 to another folder, uninstalling and installing again.
-- **Not yet tried:** this exact version in the simulator; the final look of the amber button and the INOP page on an iPad;
-  the new firewall rule on a real PC; the A320neo V2, A321LR, A330 and L-1011 with this version. The aircraft
-  marked "verified" in `README.txt` were verified with earlier versions.
+- On a real PC: installing this exact version, with the new firewall rule. Upgrading from beta.3 to another folder and
+  uninstalling were done with a build from the same day.
+- **Not yet tried:** the final look of the INOP page on an iPad; the A320neo V2, A321LR, A330 and L-1011 with this
+  version. The aircraft marked "verified" in `README.txt` were verified with earlier versions.
 
 ## 1.0.0-beta.3 (2026-12-22)
 
