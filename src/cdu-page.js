@@ -475,7 +475,11 @@ ${BOEING_HTML}
     // iCDU was restarted while the page was open: /events reconnects by itself, but Safari does not report that the video
     // stream died, and the status looks the same as before. So a lost connection also gives a new video stream.
     var lost = false;
-    es.onerror = function () { lost = true; setConn('No connection to iCDU…'); };
+    es.onerror = function () {
+      lost = true; setConn('No connection to iCDU…');
+      // Meanwhile the message instead of a dead picture or Safari's broken image icon. The new stream has an image of its own.
+      if (videoOn && video) { video.style.visibility = 'hidden'; overlay.classList.add('wait'); overlay.style.display = ''; overlay.textContent = 'No connection to iCDU…'; }
+    };
     es.onopen = function () { if (lost) { lost = false; requestReconnect('iCDU is back'); } };
   }
   connect();
