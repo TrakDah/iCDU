@@ -16,6 +16,10 @@ from the code.
 - **A page that stops reading collects memory** (reproduced: about 84 MB after 3,000 screens). Close the `/events` client when
   its buffer grows too large, as the video already does. `src/cdu-server.js`
 
+- **A new browser always starts with the 747-8 layout** (reproduced), also with a 737 or 787 loaded. The page draws the 747
+  keyboard before the first status arrives, and that counts as the user's layout. The right layout can be chosen in the bar
+  and is then remembered. `src/cdu-page.js`, `src/boeing-page.js`
+
 ## Later
 
 - GitHub Actions on Windows: `npm ci` and `npm test` for every pull request.
