@@ -11,6 +11,7 @@ Beta software. Program files are named MSFS-CDU.
 - **Windows that open off your screen:** after Hide on computer, MSFS may open a new pop-out where the hidden one is. The bar
   now shows an amber WINDOW OFF SCREEN button; tap it to bring the window to your main screen.
 - **Aircraft without a profile** now show a dark CDU screen with INOP, AIRCRAFT NOT SUPPORTED.
+- **The Windows Firewall rule is named iCDU** instead of MSFS-CDU. Upgrading and uninstalling remove the old one.
 - **The Home Screen icon is named iCDU** instead of CDU. This applies to icons you add from now on.
 
 What was checked for this version:
@@ -20,8 +21,9 @@ What was checked for this version:
   A310 and back to the 747-8 in one session; display, keys, Select window and Hide on computer; the window restore tool after
   a crash; the picture coming back after a restart of iCDU; several pop-outs at once, with windows opening off the screen; the
   EFB and an aircraft without a profile (DHC-6) with the files in `GLOBAL-OVERRIDES.md` replaced.
+- On a real PC, with a build from the same day: upgrading from beta.3 to another folder, uninstalling and installing again.
 - **Not yet tried:** this exact version in the simulator; the final look of the amber button and the INOP page on an iPad;
-  upgrading and uninstalling a real installation; the A320neo V2, A321LR, A330 and L-1011 with this version. The aircraft
+  replacing the old firewall rule on a real PC; the A320neo V2, A321LR, A330 and L-1011 with this version. The aircraft
   marked "verified" in `README.txt` were verified with earlier versions.
 
 ## 1.0.0-beta.3 (2026-12-22)

@@ -38,3 +38,19 @@ test('Installer address: a plain home network on 192.168 is still chosen', { ski
   assert.deepEqual(r, [{ ip: '192.168.1.100', vpn: false }, { ip: '192.168.56.1', vpn: true }]);
   assert.deepEqual(select([]), []);
 });
+
+test('Installer firewall rule: named iCDU, and the old MSFS-CDU rule is removed on install and uninstall', { skip: process.platform !== 'win32' }, () => {
+  const fw = /# BEGIN Set-Firewall[\s\S]*?# END Set-Firewall/.exec(src)?.[0];
+  const names = /^\$Name = .*$|^\$FirewallRule = .*$/gm;
+  assert.ok(fw && src.match(names).length === 2);
+  // The Windows cmdlets are replaced by functions of the same name: nothing in the real firewall is read or changed.
+  const run = (program) => execFileSync('powershell', ['-NoProfile', '-Command', `
+function Get-NetFirewallRule($DisplayName, $ErrorAction) { [pscustomobject]@{ N = $DisplayName } }
+function Remove-NetFirewallRule { process { Write-Host "remove $($_.N)" } }
+function New-NetFirewallRule($DisplayName, $Direction, $Program, $Protocol, $LocalPort, $Profile, $Action) { Write-Host "add $DisplayName $Direction $Protocol $LocalPort $Profile $Action $Program" }
+${src.match(names).join('\n')}
+${fw}
+Set-Firewall '${program}'`], { encoding: 'utf8' }).split(/\r?\n/).filter(Boolean);
+  assert.deepEqual(run('C:\\x\\MSFS-CDU.exe'), ['remove iCDU', 'remove MSFS-CDU', 'add iCDU Inbound TCP 8095 Private Allow C:\\x\\MSFS-CDU.exe']);
+  assert.deepEqual(run(''), ['remove iCDU', 'remove MSFS-CDU']);
+});

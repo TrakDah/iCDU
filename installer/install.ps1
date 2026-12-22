@@ -13,6 +13,7 @@
 param([switch]$Uninstall, [switch]$Yes, [switch]$SkipFirewall, [switch]$FirewallOnly, [string]$ExePath, [string]$Community, [string]$InstallDir, [ValidateSet('', 'yes', 'no')][string]$Autostart = '')
 $ErrorActionPreference = 'Stop'
 $Name = 'MSFS-CDU'
+$FirewallRule = 'iCDU'   # versions before 1.0.0-beta.4 named the rule MSFS-CDU ($Name); that one is always removed
 $Pkg = 'z-msfsdeck-cdu'
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 # Everything that belongs to iCDU is in one folder, chosen by the user. user\ in it holds the user's profiles and choices (Sprint
@@ -31,12 +32,14 @@ $AppItems = @('MSFS-CDU.exe', 'ffmpeg', 'profiles', 'README.txt', 'LICENSE', 'TH
 # What the uninstaller removes from $Dest: the program files, the record and iCDU's logs. Anything else is left alone.
 $OwnItems = @($AppItems) + @('install.json', 'INSTALLED-FILES.txt', 'logs')
 
+# BEGIN Set-Firewall (tested by test/installer-address.test.mjs)
 function Set-Firewall([string]$program) {
-  Get-NetFirewallRule -DisplayName $Name -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+  foreach ($r in $FirewallRule, $Name) { Get-NetFirewallRule -DisplayName $r -ErrorAction SilentlyContinue | Remove-NetFirewallRule }
   if ($program) {
-    New-NetFirewallRule -DisplayName $Name -Direction Inbound -Program $program -Protocol TCP -LocalPort 8095 -Profile Private -Action Allow | Out-Null
+    New-NetFirewallRule -DisplayName $FirewallRule -Direction Inbound -Program $program -Protocol TCP -LocalPort 8095 -Profile Private -Action Allow | Out-Null
   }
 }
+# END Set-Firewall
 if ($FirewallOnly) {
   try { Set-Firewall $ExePath; exit 0 } catch { exit 2 }
 }
@@ -91,7 +94,7 @@ function Get-AutostartExe($s) {
 }
 function Find-Install {
   $exes = @($sims | ForEach-Object { Get-AutostartExe $_ })
-  if (-not $TestRun -and -not $SkipFirewall) { $exes += @(try { Get-NetFirewallRule -DisplayName $Name -ErrorAction Stop | Get-NetFirewallApplicationFilter | ForEach-Object Program } catch { }) }
+  if (-not $TestRun -and -not $SkipFirewall) { $exes += @(try { Get-NetFirewallRule -DisplayName $FirewallRule, $Name -ErrorAction SilentlyContinue | Get-NetFirewallApplicationFilter | ForEach-Object Program } catch { }) }
   $places = @($InstallDir) + @($exes | Where-Object { $_ } | ForEach-Object { try { Split-Path -Parent $_ } catch { } }) + @($DefaultDest, (Join-Path $env:LOCALAPPDATA $Name))
   foreach ($d in $places) { if ($d -and (Test-Path (Join-Path $d 'install.json'))) { return (Norm $d) } }
 }
@@ -238,7 +241,7 @@ if ($Uninstall) {
   $lines += "  - stop iCDU if it is running and delete its program files, install record and logs in $Dest (other files there are kept)"
   foreach ($t in $exeTargets) { $lines += "  - ($($t.Kind)) remove iCDU's entry from $($t.ExeXml) (a backup copy is made first; other entries are kept)" }
   foreach ($p in $pkgTargets) { $lines += "  - delete $p" }
-  if (-not $SkipFirewall) { $lines += "  - remove the Windows Firewall rule named '$Name' (asks for administrator approval)" }
+  if (-not $SkipFirewall) { $lines += "  - remove the Windows Firewall rule named '$FirewallRule' (asks for administrator approval)" }
   $lines += "  - delete the example profile $Template"
   $lines += "Your own aircraft profiles and choices in $UserDir are kept. Delete that folder yourself if you do not want them."
   $lines += 'Your other add-ons, simulator settings and PATH are not touched.'
@@ -260,7 +263,7 @@ if ($Uninstall) {
   foreach ($p in $pkgTargets) { $lines += "  - copy the package $Pkg to $(Split-Path -Parent $p)" }
   foreach ($t in $staleXml) { $lines += "  - remove iCDU's entry from $($t.ExeXml) (from the earlier installation; that sim was not found now)" }
   foreach ($p in $stalePkgs) { $lines += "  - delete the earlier copy of the package at $p (the Community folder has moved)" }
-  if (-not $SkipFirewall) { $lines += "  - add a Windows Firewall rule '$Name': incoming TCP port 8095, private (home) networks only (asks for administrator approval; you may say no)" }
+  if (-not $SkipFirewall) { $lines += "  - add a Windows Firewall rule '$FirewallRule': incoming TCP port 8095, private (home) networks only (asks for administrator approval; you may say no)" }
   $lines += "  - put an example aircraft profile and a short guide in $Template (your own profiles there are never changed)"
   $lines += ''
   $lines += 'Please note:'
@@ -468,13 +471,13 @@ if (-not $SkipFirewall -and -not ($failed -and -not $Uninstall)) {
     $record.firewall = -not $Uninstall
     Ok $(if ($Uninstall) { 'removed the firewall rule' } else { 'firewall rule (TCP 8095, private networks)' })
     # The firewall is optional and comes after the transaction; its flag is added to the record afterwards. If that fails,
-    # the record is still valid (uninstall removes a rule named MSFS-CDU in any case).
+    # the record is still valid (uninstall removes a rule named iCDU in any case).
     if (-not $Uninstall) {
       try { $t = "$Manifest.new-install"; $record | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $t; Move-Item -Force $t $Manifest }
       catch { Warn "could not note the firewall rule in $Manifest ($($_.Exception.Message)); uninstall removes it anyway" }
     }
   } catch {
-    if ($Uninstall) { Warn "the firewall rule '$Name' was not removed (no administrator approval). Remove it in Windows Defender Firewall, or run Uninstall.cmd again." }
+    if ($Uninstall) { Warn "the firewall rule '$FirewallRule' was not removed (no administrator approval). Remove it in Windows Defender Firewall, or run Uninstall.cmd again." }
     else { Warn "the firewall rule was not added (no administrator approval). Windows asks the first time iCDU starts instead, or run Install.cmd again." }
   }
 }
@@ -487,7 +490,7 @@ if (-not $Uninstall -and -not $failed) {
   $info += '  Automatic start, one entry named MSFS-CDU in:'
   $info += @(if ($record.exeXml.Count) { $record.exeXml | ForEach-Object { "    $($_.file)$(if ($_.backup) { "`r`n    (copy from before the change: $($_.backup))" })" } } else { '    none (start iCDU with Start-iCDU.cmd)' })
   $info += '  Windows Firewall rule:'
-  $info += $(if ($record.firewall) { "    $Name, incoming TCP port 8095, private networks only" } else { '    none added by this installation' })
+  $info += $(if ($record.firewall) { "    $FirewallRule, incoming TCP port 8095, private networks only" } else { '    none added by this installation' })
   $info += @('', 'TO REMOVE ALL OF IT', '  Run Uninstall.cmd in this folder. Your own profiles and choices (user\) are kept.')
   try { $info | Set-Content -Encoding UTF8 (Join-Path $Dest 'INSTALLED-FILES.txt') } catch { Warn "could not write INSTALLED-FILES.txt ($($_.Exception.Message))" }
 }

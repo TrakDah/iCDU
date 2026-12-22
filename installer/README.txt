@@ -44,7 +44,7 @@ INSTALL
    - A small package goes to your Community folder (z-msfsdeck-cdu). It sends the CDU screen. It replaces two
      shared simulator files with iCDU's own versions; see GLOBAL-OVERRIDES.md.
    - An example aircraft profile and a guide go to user\profiles\.template in iCDU's folder.
-   - The administrator question is only for the firewall rule (TCP port 8095, Private networks only). You may
+   - The administrator question is only for the firewall rule iCDU (TCP port 8095, Private networks only). You may
      say no; Windows then asks the first time iCDU starts.
    - Nothing is added to PATH. INSTALLED-FILES.txt in iCDU's folder lists everything iCDU has put on this PC, also
      what is outside that folder. (The uninstaller uses install.json next to it.)
