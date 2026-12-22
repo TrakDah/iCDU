@@ -318,7 +318,7 @@ ${BOEING_HTML}
     // Aircraft with a video screen (iniBuilds): step-by-step instructions on the screen until the image arrives.
     var videoHelp = 'To show the MCDU here:\\n\\n'
       + '1. In the cockpit, hold Right Alt and click the captain’s MCDU screen. It opens in its own window.\\n'
-      + '2. Leave that window open (do not minimize it). You can put it on any screen, or hide it with the eye button below.\\n'
+      + '2. Leave that window open (do not minimize it). You can put it on any screen, or hide it with the eye button at the top.\\n'
       + 'iCDU shows the window you popped out last. Tap the window button to keep it (it is sized to the MCDU); the eye button also moves it off your screen.\\n\\n'
       + 'The keys already work. iniBuilds aircraft ignore MCDU keys while the sim is in Active Pause.';
     var msg = !st.sim ? 'Waiting for Microsoft Flight Simulator…'

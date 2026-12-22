@@ -60,12 +60,13 @@ THE IPAD
 2. Open Safari at the address the installer showed, for example http://192.168.1.100:8095/
    The address is also in the log (line "CDU: http://...").
 3. Share -> Add to Home Screen: the CDU then opens full screen.
-4. Settings -> Display & Brightness -> Auto-Lock: Never.
+4. Optional: Settings -> Display & Brightness -> Auto-Lock: Never keeps the screen on during a flight. It is not
+   required: after the iPad has been locked, iCDU reconnects by itself when you return to the page.
 
 VIDEO AIRCRAFT (iniBuilds A310, A320neo V2, A321LR, A330)
 1. In the cockpit, hold Right Alt and click the captain's MCDU screen. It opens in its own window.
 2. Leave that window open (do not minimize it). iCDU shows the window you popped out last.
-3. Two buttons under the screen control that window on the PC. iCDU only ever touches the one window you
+3. Two buttons in the bar at the top of the page control that window on the PC. iCDU only ever touches the one window you
    chose with them, never any other window:
    - Select window: keep showing this window even if you pop out others, and size it to the MCDU.
      Tap again (Release window) to give it back its size and follow the window you pop out last.
@@ -82,7 +83,8 @@ AIRCRAFT PROFILES
   problems, and lets you choose another profile for this aircraft (all liveries, or only this livery) or go back
   to automatic.
 - Your own (community) profiles: copy %LOCALAPPDATA%\MSFS-CDU\user\profiles\.template to a new folder next to it
-  and edit profile.json; PROFILES.md in that folder explains every line. Changes are picked up without a restart.
+  and edit profile.json in the copy; PROFILES.md in that folder explains every line. Do not edit .template itself:
+  it is replaced on every upgrade and removed on uninstall. Changes are picked up without a restart.
   An own profile is never used until you choose and approve it on the Profiles page. If its commands change
   later, it is set aside until you approve it again. Your choices are kept in user\selection.json.
 - Personal adjustments of an official profile (for example the side-key alignment over the video picture, key

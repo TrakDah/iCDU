@@ -4,7 +4,8 @@ An aircraft profile tells iCDU how to show an aircraft's CDU and which simulator
 iCDU's own profiles are in the program folder. Your own profiles go here, in
 the `user\profiles\` folder next to MSFS-CDU.exe (after a normal installation
 `%LOCALAPPDATA%\MSFS-CDU\user\profiles\`). Every folder that has a `profile.json` is one profile.
-Folders whose name starts with a dot, like this `.template`, are skipped.
+Folders whose name starts with a dot, like this `.template`, are skipped. Always work in a copy: `.template` itself
+is replaced on every upgrade and removed on uninstall.
 
 ## Make a profile
 
@@ -14,7 +15,7 @@ Folders whose name starts with a dot, like this `.template`, are skipped.
    - `name`: the name shown on the iPad.
    - `match`: which aircraft it is for, usually `simObject` (the aircraft's folder under `SimObjects\Airplanes`).
      The profile page on the iPad shows the loaded aircraft's SimObject.
-3. Save. iCDU picks up the change by itself. Open **Profiles** on the iPad (link at the bottom of the CDU page,
+3. Save. iCDU picks up the change by itself. Open **Profiles** on the iPad (the gear at the top of the CDU page,
    or `http://<PC address>:8095/profiles`).
 4. Your profile is never used automatically. Choose it for the aircraft on the profile page and approve it.
 

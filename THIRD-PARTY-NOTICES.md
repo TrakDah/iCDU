@@ -33,8 +33,11 @@ run iCDU with a modified version of the library):
 - Every release is accompanied by the complete source of iCDU (`MSFS-CDU-<version>-source.zip`, made by the same
   build), which is itself GPL-3.0-or-later.
 - To use a modified node-simconnect: unpack the source, run `npm ci`, replace `node_modules/node-simconnect` with
-  the modified version, and run `npm run build`. The new `MSFS-CDU.exe` uses the modified library. The build needs
-  Node.js 20 or later; the release was built with the Node.js version named in `VERSION.txt`.
+  the modified version, and run `npm run build` on Windows x64. The new `MSFS-CDU.exe` uses the modified library.
+  The build needs exactly the Node.js version listed above (the build checks the running Node.js and every bundled
+  package against this file; `VERSION.txt` in a release names the version it was built with) and a `vendor\ffmpeg\`
+  folder: build it from the locked source as in `docs/ffmpeg-build.md`, or copy the `ffmpeg\` folder of the release
+  there. See `docs/development.md`.
 - node-simconnect's own source is available from its repository and from npm at the version above.
 
 ## In the MSFS Community package `z-msfsdeck-cdu`

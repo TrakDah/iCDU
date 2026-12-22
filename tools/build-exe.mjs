@@ -2,7 +2,7 @@
 // Builds dist/MSFS-CDU-<version>/ (version = package.json + commit, tools/version.mjs) with a standalone MSFS-CDU.exe (Node Single Executable Application:
 // Node + the code in one file, no Node installation needed) and the installation package:
 //   MSFS-CDU.exe, z-msfsdeck-cdu/ (the Community package), install.ps1, Install.cmd, Uninstall.cmd, README.txt, Restore-MCDU-window.cmd
-// Requires Node 20+ on the build machine. Run: npm run build
+// Requires exactly the Node.js version in THIRD-PARTY-NOTICES.md (checked below) and vendor/ffmpeg/. Run: npm run build
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
