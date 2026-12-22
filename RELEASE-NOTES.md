@@ -2,6 +2,12 @@
 
 Beta software. Program files are named MSFS-CDU.
 
+## Unreleased
+
+- **The page updates itself:** after an update of iCDU, a page or Home Screen icon that is still open loads the new version when
+  it reconnects. Coming from beta.3 or earlier, close it and open it again once (or add the icon again).
+- **The Home Screen icon is named iCDU** instead of CDU. This applies to icons you add from now on.
+
 ## 1.0.0-beta.3 (2026-12-22)
 
 - **Choose the folder:** the installer asks where iCDU should be. Press Enter for `iCDU` in your user folder, or paste

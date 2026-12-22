@@ -11,7 +11,7 @@ export const CDU_PAGE = `<!DOCTYPE html>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="CDU">
+<meta name="apple-mobile-web-app-title" content="iCDU">
 <title>iCDU</title>
 <style>
   :root { --bezel:#2b2d30; --key:#3a3d41; --key-hi:#4a4e53; --lbl:#e8e8e8; --scr:#05070a; }
@@ -455,8 +455,21 @@ ${BOEING_HTML}
     if (gap > 15000) requestReconnect('slept ' + Math.round(gap / 1000) + ' s');
   }, 5000);
 
+  // An open page (above all the icon on the iPad's home screen) lives on when iCDU is updated and only reconnects. The server
+  // says which page it has now; if this is another one, load it. Once per page, so that it can never go round in circles.
+  var PAGE_ID = '__ICDU_PAGE_ID__';
+  function checkPage(id) {
+    if (!id || id === PAGE_ID) return;
+    try {
+      if (sessionStorage.getItem('icdu-reloaded') === id) return;
+      sessionStorage.setItem('icdu-reloaded', id);
+    } catch (e) { return; }
+    location.reload();
+  }
+
   function connect() {
     var es = new EventSource('/events');
+    es.addEventListener('page', function (e) { checkPage(e.data); });
     es.addEventListener('screen', function (e) { draw(JSON.parse(e.data)); });
     es.addEventListener('status', function (e) { showStatus(JSON.parse(e.data)); });
     es.onerror = function () { setConn('No connection to iCDU…'); };

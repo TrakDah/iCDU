@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // MSFS-CDU: a small web server (started by src/main.js). The iPad opens http://<the computer's IP>:8095/.
 //   GET  /             the CDU page (src/cdu-page.js)
-//   GET  /events       Server-Sent Events: the screen and status, as soon as they change
+//   GET  /events       Server-Sent Events: which page the server has (an older one reloads), the screen and status
 //   POST /api/key      { key: 'A' | 'L1' | 'EXEC' | ..., hold?: true } -> the aircraft's CDU key
 //   POST /api/screen   from the sim package (127.0.0.1 only): the CDU screen's text
 //   POST /api/sync     from sim package v3 (787, 127.0.0.1 only): { side, screen|null } in, buttons to click out
@@ -11,6 +11,7 @@
 //   GET  /profiles     the profiles page (src/profiles-page.js); GET /api/profiles the overview
 //   POST /api/profiles/assign|unassign|experimental|reload   choices and approvals (only from the page itself)
 // Only the home network is let in (src/cdu.js isLocalAddress). No dependencies: node:http.
+import { createHash } from 'node:crypto';
 import http from 'node:http';
 import os from 'node:os';
 import { normalizeScreen, isLocalAddress } from './cdu.js';
@@ -19,6 +20,10 @@ import { CDU_PAGE } from './cdu-page.js';
 import { PROFILES_PAGE } from './profiles-page.js';
 
 export const CDU_PORT = 8095;
+
+// Changes only when the page itself changes, so a restart of the same version reloads nothing.
+const PAGE_ID = createHash('sha256').update(CDU_PAGE).digest('hex').slice(0, 12);
+const PAGE = CDU_PAGE.replace('__ICDU_PAGE_ID__', PAGE_ID);
 
 /** The computer's addresses on the home network, for the log and the instructions. */
 export function lanAddresses() {
@@ -158,12 +163,13 @@ export function startCduServer({ sim, log, profile, profiles = null, video, popo
       }
       if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-        res.end(CDU_PAGE); return;
+        res.end(PAGE); return;
       }
       if (req.method === 'GET' && url.pathname === '/events') {
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
         res.write('retry: 2000\n\n');
         clients.add(res);
+        res.write(`event: page\ndata: ${PAGE_ID}\n\n`);
         res.write(`event: status\ndata: ${JSON.stringify(status())}\n\n`);
         const s = screens.get(1);
         if (s) res.write(`event: screen\ndata: ${JSON.stringify(s)}\n\n`);

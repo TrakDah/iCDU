@@ -9,6 +9,7 @@ import { versionString, fileVersion, packageVersion } from '../tools/version.mjs
 const b747 = profileFor('747-8i'), a320 = profileFor('A320neo V2');
 const cduInput = (k) => b747.control(String(k).toUpperCase())?.input;
 import { startCduServer } from '../src/cdu-server.js';
+import { CDU_PAGE } from '../src/cdu-page.js';
 
 test('CDU keys map to the 747 input events (MSFS-Deck dumps/747-8i.json)', () => {
   assert.equal(cduInput('a'), 'FMC_B747_1_KEYBOARD_A');
@@ -48,7 +49,11 @@ test('CDU server: key press reaches the sim, screen from the sim reaches the bro
   const base = `http://127.0.0.1:${cdu.server.address().port}`;
   try {
     const page = await fetch(base + '/');
-    assert.match(await page.text(), /<title>iCDU<\/title>/);
+    const html = await page.text();
+    assert.match(html, /<title>iCDU<\/title>/);
+    assert.match(html, /apple-mobile-web-app-title" content="iCDU"/);
+    const pageId = html.match(/var PAGE_ID = '([0-9a-f]{12})';/)?.[1];
+    assert.ok(pageId, 'the page knows its own id');
 
     let r = await fetch(base + '/api/key', { method: 'POST', body: JSON.stringify({ key: 'L2' }) });
     assert.deepEqual(await r.json(), { ok: true });
@@ -65,10 +70,29 @@ test('CDU server: key press reaches the sim, screen from the sim reaches the bro
     let text = '';
     while (!text.includes('event: screen')) text += new TextDecoder().decode((await reader.read()).value);
     assert.match(text, /"t":"X","color":"green"/);
+    assert.ok(text.includes(`event: page\ndata: ${pageId}\n\n`), 'the same id is announced, so a current page does not reload');
     await reader.cancel();
   } finally {
     cdu.close();
   }
+});
+
+test('Page: an open page from another version reloads once, a current one never', () => {
+  const src = CDU_PAGE.slice(CDU_PAGE.indexOf('function checkPage'), CDU_PAGE.indexOf('function connect()'));
+  const page = (store) => {
+    let reloads = 0;
+    const check = new Function('PAGE_ID', 'sessionStorage', 'location', `${src}; return checkPage;`)('old', store, { reload() { reloads++; } });
+    return { check, reloads: () => reloads };
+  };
+  const m = new Map(), store = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
+  const a = page(store);
+  a.check('old'); a.check(''); assert.equal(a.reloads(), 0);
+  a.check('new'); assert.equal(a.reloads(), 1);
+  const b = page(store);                       // still the old page after the reload: do not try again
+  b.check('new'); assert.equal(b.reloads(), 0);
+  b.check('newer'); assert.equal(b.reloads(), 1);
+  const c = page({ getItem() { throw new Error('blocked'); } });
+  c.check('new'); assert.equal(c.reloads(), 0);
 });
 
 test('Aircraft title picks the profile', () => {
