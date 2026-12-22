@@ -25,7 +25,7 @@ const byName = (a, b) => { const x = a.toLowerCase(), y = b.toLowerCase(); retur
  */
 export function loadProfiles({ officialDir, userDir, manifest = { profiles: {}, bases: {} }, fs = nodeFs }) {
   const errors = [];
-  const report = (file, e) => errors.push({ file, path: e.path ?? '', message: e.message });
+  const report = (file, e) => errors.push({ file, path: e.path ?? '', message: e.message, ...(e.unreadable && { unreadable: true }) });
   const officialIds = new Set(Object.keys(manifest.profiles ?? {}));
 
   // 1. Official base profiles: only those whose hash matches the manifest are loaded.
@@ -125,15 +125,21 @@ function withOrigin(e, origin) {
   return from ? { ...e, message: `${e.message} (from ${from})` } : e;
 }
 
+/** A file or folder that Windows would not let us read right now (locked by an editor, a virus scanner or a sync). */
+const unreadable = (e) => ({ message: `could not be read (${e.message})`, unreadable: true });
+/** fs.readdirSync that reports instead of throwing. */
+function listDir(root, fs, report) { try { return fs.readdirSync(root); } catch (e) { report(root, unreadable(e)); return []; } }
+
 /** Read <root>\<folder>\profile.json safely: no shortcuts/junctions, no dot folders, size and count limits. */
 function* readProfileDirs(root, fs, report) {
   const realRoot = realDir(root, fs);
   if (!realRoot) return;
-  const names = fs.readdirSync(root).filter((n) => !n.startsWith('.')).sort(byName);
+  const names = listDir(root, fs, report).filter((n) => !n.startsWith('.')).sort(byName);
   let count = 0;
   for (const name of names) {
     const dir = path.join(root, name);
-    const st = fs.lstatSync(dir);
+    let st;
+    try { st = fs.lstatSync(dir); } catch (e) { if (e.code !== 'ENOENT') report(dir, unreadable(e)); continue; }   // ENOENT: just removed
     if (st.isSymbolicLink()) { report(dir, { message: 'shortcuts, links and junctions are not read' }); continue; }
     if (!st.isDirectory()) continue;
     if (++count > LOAD_LIMITS.maxDirs) { report(dir, { message: `more than ${LOAD_LIMITS.maxDirs} profile folders; the rest are not read` }); return; }
@@ -146,7 +152,7 @@ function* readProfileDirs(root, fs, report) {
 function* readOverrideFiles(root, fs, report) {
   const realRoot = realDir(root, fs);
   if (!realRoot) return;
-  const names = fs.readdirSync(root).filter((n) => !n.startsWith('.') && n.toLowerCase().endsWith('.json')).sort(byName);
+  const names = listDir(root, fs, report).filter((n) => !n.startsWith('.') && n.toLowerCase().endsWith('.json')).sort(byName);
   let count = 0;
   for (const n of names) {
     const file = path.join(root, n);
@@ -169,15 +175,18 @@ function realDir(root, fs) {
 
 function readSafe(file, realRoot, maxBytes, fs, report, { missingIsError }) {
   let st;
-  try { st = fs.lstatSync(file); } catch {
-    if (missingIsError) report(file, { message: 'profile.json is missing; the folder is skipped' });
+  try { st = fs.lstatSync(file); } catch (e) {
+    if (e.code !== 'ENOENT') report(file, unreadable(e));
+    else if (missingIsError) report(file, { message: 'profile.json is missing; the folder is skipped' });
     return null;
   }
   if (st.isSymbolicLink() || !st.isFile()) { report(file, { message: 'must be a regular file (shortcuts and links are not read)' }); return null; }
   if (st.size > maxBytes) { report(file, { message: `the file is larger than ${maxBytes / 1024} KiB` }); return null; }
-  const real = fs.realpathSync(file);
-  if (!real.toLowerCase().startsWith(realRoot.toLowerCase() + path.sep)) { report(file, { message: 'the file is outside the profile folder' }); return null; }
-  return fs.readFileSync(file);
+  try {
+    const real = fs.realpathSync(file);
+    if (!real.toLowerCase().startsWith(realRoot.toLowerCase() + path.sep)) { report(file, { message: 'the file is outside the profile folder' }); return null; }
+    return fs.readFileSync(file);
+  } catch (e) { report(file, unreadable(e)); return null; }
 }
 
 /** JSON.parse with line and column in the error message. A BOM is allowed. */

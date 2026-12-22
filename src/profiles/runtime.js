@@ -40,10 +40,22 @@ export const ASSIGNED_RANK = 5;
 export function createProfileStore({ officialDir, userDir, log = { info() {}, warn() {} }, manifest, fs = nodeFs } = {}) {
   const selectionFile = userDir ? path.join(userDir, 'selection.json') : null;
   const store = {
-    entries: [], overrides: new Map(), errors: [], selection: emptySelection(), selectionErrors: [],
-    reload() {
-      const m = manifest ?? officialManifest(path.join(officialDir, 'profiles'));
-      const r = loadProfiles({ officialDir, userDir, manifest: m });
+    entries: [], overrides: new Map(), errors: [], selection: emptySelection(), selectionErrors: [], unreadable: false,
+    /** Reads everything again. If that fails altogether the previous profiles stay in use. keepIfUnreadable: also if a single
+     * file could not be read right now; store.unreadable then tells the caller to try again. */
+    reload({ keepIfUnreadable = false } = {}) {
+      let r;
+      try {
+        const m = manifest ?? officialManifest(path.join(officialDir, 'profiles'));
+        r = loadProfiles({ officialDir, userDir, manifest: m, fs });
+      } catch (e) {
+        log.warn(`Profiles: could not be read, the previous ones stay in use: ${e.message}`);
+        store.unreadable = true;
+        store.errors = [{ file: officialDir, path: '', message: `the profiles could not be read, the previous ones stay in use (${e.message})` }];
+        return store;
+      }
+      store.unreadable = r.errors.some((e) => e.unreadable);
+      if (store.unreadable && keepIfUnreadable) return store;
       // Absolute blocks (9.1): a profile with blocked commands is not loaded.
       const ok = [];
       for (const e of r.profiles) {
@@ -163,16 +175,26 @@ export function createProfileStore({ officialDir, userDir, log = { info() {}, wa
       return null;
     },
 
-    /** Reloads when something changes in the user folder (profiles\, overrides\); onChange after the reload. */
-    watch(onChange) {
+    /** Reloads when something changes in the user folder (profiles\, overrides\); onChange after the reload. A file that is
+     * locked just then is tried again (5 times) with the previous profiles still in use; after that it is reported. */
+    watch(onChange, { retryMs = 2000 } = {}) {
       if (!userDir || !fs.existsSync(userDir)) return () => {};
       let t = null;
+      const later = (why, ms, tries) => {
+        clearTimeout(t);
+        t = setTimeout(() => {
+          log.info(`Profiles: ${why}, reloading`);
+          store.reload({ keepIfUnreadable: tries > 0 });
+          if (store.unreadable && tries > 0) { later('a file could not be read', retryMs, tries - 1); return; }
+          onChange?.();
+        }, ms);
+      };
+      if (store.unreadable) later('a file could not be read at startup', retryMs, 5);
       const w = fs.watch(userDir, { recursive: true }, (ev, name) => {
         const n = String(name ?? '');
         if (/^selection\.json(\.tmp)?$/i.test(n)) return;   // iCDU's own file
         if (!/^(profiles|overrides)([\\/]|$)/i.test(n)) return;
-        clearTimeout(t);
-        t = setTimeout(() => { log.info(`Profiles: change in ${n}, reloading`); store.reload(); onChange?.(); }, 500);
+        later(`change in ${n}`, 500, 5);
       });
       w.on('error', (e) => log.warn(`Profiles: watching ${userDir} failed: ${e.message}`));
       return () => { clearTimeout(t); w.close(); };
