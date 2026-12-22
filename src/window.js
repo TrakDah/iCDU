@@ -151,15 +151,27 @@ do { $p = [MsfsCduWinR]::FindWindowEx([IntPtr]::Zero, $p, ${q(className)}, ${q(t
 if ($all.Count -gt 1) { 'ambiguous'; exit }
 $h = if ($all.Count) { $all[0] } else { [IntPtr]::Zero }`}
 ${pos}
-if ($h -ne [IntPtr]::Zero) { [void][MsfsCduWinR]::SetWindowPos($h, [IntPtr]::Zero, $pos[0], $pos[1], $pos[2], $pos[3], 0x14); 'restored' } else { 'none' }
+if ($h -eq [IntPtr]::Zero) { 'none' } elseif ([MsfsCduWinR]::SetWindowPos($h, [IntPtr]::Zero, $pos[0], $pos[1], $pos[2], $pos[3], 0x14)) { 'restored' } else { 'failed' }
 `;
 }
 
-/** Runs a PowerShell script synchronously (on exit, and for MSFS-CDU.exe --restore-window). */
-export function runPowerShellSync(script) {
+/** Runs a PowerShell script synchronously (on exit, and for MSFS-CDU.exe --restore-window). Returns its output, or
+ * "error: ..." if PowerShell could not start, timed out or failed. */
+export function runPowerShellSync(script, spawn = spawnSync) {
   const enc = Buffer.from(script, 'utf16le').toString('base64');
-  const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', enc], { windowsHide: true, encoding: 'utf8', timeout: 15000 });
+  const r = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', enc], { windowsHide: true, encoding: 'utf8', timeout: 15000 });
+  if (r.error) return `error: ${r.error.code ?? r.error.message}`;
+  if (r.status !== 0) return `error: exit ${r.status ?? r.signal}`;
   return (r.stdout ?? '').trim();
+}
+
+/** MSFS-CDU.exe --restore-window: the exit code for Restore-MCDU-window.cmd. 0 = restored, 3 = no window,
+ * 4 = several windows with the title (nothing moved), 2 = it failed (PowerShell did not start, timed out or failed,
+ * Windows refused the move, or an unexpected answer). Never chooses between several windows. */
+export function restoreWindowCli(run = runPowerShellSync) {
+  let out;
+  try { out = run(restoreScript({ title: 'WASMINSTRUMENT' })); } catch { return 2; }
+  return { restored: 0, none: 3, ambiguous: 4 }[String(out ?? '').trim()] ?? 2;
 }
 
 /** Parses a line from the script. */

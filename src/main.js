@@ -8,18 +8,15 @@ import { Sim } from './sim.js';
 import { startCduServer, CDU_PORT } from './cdu-server.js';
 import { createProfileStore } from './profiles/runtime.js';
 import { VideoSource, resolveFfmpeg } from './video.js';
-import { WindowKeeper, restoreScript, runPowerShellSync } from './window.js';
+import { WindowKeeper, restoreWindowCli } from './window.js';
 import { VERSION } from './version.js';
 import { createProfileSwitch } from './profile-switch.js';
 import { execFileSync } from 'node:child_process';
 
 // MSFS-CDU.exe --restore-window: bring the MCDU window back to the middle of the screen (if the program crashed
-// while the window was parked). Starts nothing else. Exit code for Restore-MCDU-window.cmd: 0 = restored, 3 = no window,
-// 4 = several windows with the title (nothing is moved: iCDU cannot know which one it had parked).
-if (process.argv.includes('--restore-window')) {
-  const result = runPowerShellSync(restoreScript({ title: 'WASMINSTRUMENT' }));
-  process.exit({ restored: 0, ambiguous: 4 }[result] ?? 3);
-}
+// while the window was parked). Starts nothing else. Exit code for Restore-MCDU-window.cmd: see restoreWindowCli
+// (0 restored, 2 failed, 3 no window, 4 several windows: nothing is moved, iCDU cannot know which one it had parked).
+if (process.argv.includes('--restore-window')) process.exit(restoreWindowCli());
 const exitWithSim = process.argv.includes('--exit-with-sim');
 // As MSFS-CDU.exe (Node SEA, tools/build-exe.mjs) the log is next to the exe; otherwise in the repo's logs/.
 const isExe = /msfs-cdu\.exe$/i.test(process.execPath);

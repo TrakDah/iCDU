@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { parkScript, restoreScript, runPowerShellSync } from '../src/window.js';
+import { parkScript, restoreScript, runPowerShellSync, restoreWindowCli } from '../src/window.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLS = `ICDUTestWin${process.pid}`, TITLE = `ICDU TEST ${process.pid}`;
@@ -83,10 +83,20 @@ test('Window live: restore without a handle does nothing when two windows share 
   assert.notDeepEqual((await one.done).map((w) => [w.x, w.y]), [[-3000, -3000]], 'a single window is restored');
 });
 
-test('Restore helper: --restore-window reports the result as an exit code, the .cmd explains it', () => {
+test('Restore helper: exit codes from the restore result, failures kept apart from "no window"', () => {
+  const ok = (out) => () => out;
+  assert.equal(restoreWindowCli(ok('restored')), 0);
+  assert.equal(restoreWindowCli(ok('none')), 3);
+  assert.equal(restoreWindowCli(ok('ambiguous')), 4);
+  for (const out of ['failed', 'error: exit 1', 'error: ETIMEDOUT', '', 'restored\nnone', undefined]) assert.equal(restoreWindowCli(ok(out)), 2, String(out));
+  assert.equal(restoreWindowCli(() => { throw new Error('spawn failed'); }), 2);
+  // runPowerShellSync reports start failures, timeouts and exit codes instead of returning empty output.
+  assert.equal(runPowerShellSync('x', () => ({ error: Object.assign(new Error('t'), { code: 'ETIMEDOUT' }) })), 'error: ETIMEDOUT');
+  assert.equal(runPowerShellSync('x', () => ({ status: 1, stdout: 'restored' })), 'error: exit 1');
+  assert.equal(runPowerShellSync('x', () => ({ status: 0, stdout: 'restored\r\n' })), 'restored');
+  assert.match(restoreScript({ title: 'W' }), /elseif \(\[MsfsCduWinR\]::SetWindowPos\([^)]*\)\) \{ 'restored' \} else \{ 'failed' \}/);
   const main = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  assert.match(main, /process\.exit\(\{ restored: 0, ambiguous: 4 \}\[result\] \?\? 3\)/);
+  assert.match(main, /process\.exit\(restoreWindowCli\(\)\)/);
   const cmd = fs.readFileSync(new URL('../installer/Restore-MCDU-window.cmd', import.meta.url), 'utf8');
-  for (const code of [0, 3, 4]) assert.match(cmd, new RegExp(`if %ERRORLEVEL%==${code} echo `));
-  assert.match(cmd, /Several popped-out instrument windows[^\r\n]*Nothing was moved/);
+  for (const code of [0, 2, 3, 4]) assert.match(cmd, new RegExp(`if %ERRORLEVEL%==${code} echo `));
 });
