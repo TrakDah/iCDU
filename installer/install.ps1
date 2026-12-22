@@ -13,7 +13,7 @@
 param([switch]$Uninstall, [switch]$Yes, [switch]$SkipFirewall, [switch]$FirewallOnly, [string]$ExePath, [string]$Community, [string]$InstallDir, [ValidateSet('', 'yes', 'no')][string]$Autostart = '')
 $ErrorActionPreference = 'Stop'
 $Name = 'MSFS-CDU'
-$FirewallRule = 'iCDU'   # versions before 1.0.0-beta.4 named the rule MSFS-CDU ($Name); that one is always removed
+$FirewallRule = 'iCDU'
 $Pkg = 'z-msfsdeck-cdu'
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 # Everything that belongs to iCDU is in one folder, chosen by the user. user\ in it holds the user's profiles and choices (Sprint
@@ -34,7 +34,7 @@ $OwnItems = @($AppItems) + @('install.json', 'INSTALLED-FILES.txt', 'logs')
 
 # BEGIN Set-Firewall (tested by test/installer-address.test.mjs)
 function Set-Firewall([string]$program) {
-  foreach ($r in $FirewallRule, $Name) { Get-NetFirewallRule -DisplayName $r -ErrorAction SilentlyContinue | Remove-NetFirewallRule }
+  Get-NetFirewallRule -DisplayName $FirewallRule -ErrorAction SilentlyContinue | Remove-NetFirewallRule
   if ($program) {
     New-NetFirewallRule -DisplayName $FirewallRule -Direction Inbound -Program $program -Protocol TCP -LocalPort 8095 -Profile Private -Action Allow | Out-Null
   }
@@ -94,7 +94,7 @@ function Get-AutostartExe($s) {
 }
 function Find-Install {
   $exes = @($sims | ForEach-Object { Get-AutostartExe $_ })
-  if (-not $TestRun -and -not $SkipFirewall) { $exes += @(try { Get-NetFirewallRule -DisplayName $FirewallRule, $Name -ErrorAction SilentlyContinue | Get-NetFirewallApplicationFilter | ForEach-Object Program } catch { }) }
+  if (-not $TestRun -and -not $SkipFirewall) { $exes += @(try { Get-NetFirewallRule -DisplayName $FirewallRule -ErrorAction Stop | Get-NetFirewallApplicationFilter | ForEach-Object Program } catch { }) }
   $places = @($InstallDir) + @($exes | Where-Object { $_ } | ForEach-Object { try { Split-Path -Parent $_ } catch { } }) + @($DefaultDest, (Join-Path $env:LOCALAPPDATA $Name))
   foreach ($d in $places) { if ($d -and (Test-Path (Join-Path $d 'install.json'))) { return (Norm $d) } }
 }
