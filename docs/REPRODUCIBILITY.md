@@ -32,7 +32,8 @@ size (5 612 544 bytes) that differ in **8 bytes**:
 - the PE header's `CheckSum` (follows from the timestamp, 2 bytes),
 - a second copy of the link timestamp further into the file (3 bytes).
 
-The code and data are otherwise byte-identical. The SHA-256 of the binary therefore differs between builds, and each
+A third, clean build on 2026-12-22 (fresh MSYS2 and clone, paths with spaces, same compiler) differed from the
+reference in 6 bytes, in the same three fields. The code and data are otherwise byte-identical. The SHA-256 of the binary therefore differs between builds, and each
 build records its own hash in `vendor/ffmpeg/BUILDINFO.txt`. A later version can make the binary bit-identical by
 linking without a timestamp (for example `-Wl,--no-insert-timestamp`) or with `SOURCE_DATE_EPOCH`.
 

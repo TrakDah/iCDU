@@ -36,6 +36,9 @@ MSYS2 is a build tool only; it is never distributed and nothing is added to PATH
    (for example `C:\buildtools\msys64`).
 2. Initialize and install the toolchain (from that folder):
    `usr\bin\bash.exe -lc "pacman-key --init; pacman-key --populate msys2; pacman -Syuu --noconfirm; pacman -Syuu --noconfirm; pacman -S --needed --noconfirm make nasm diffutils git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-pkgconf"`
+   If the command does not return after pacman reports the last package installed, a `gpg-agent.exe` started by
+   `pacman-key` is keeping the shell open: end that process (it is inside the MSYS2 folder) or run
+   `usr\bin\bash.exe -lc "gpgconf --kill gpg-agent"`. Nothing is lost; the toolchain is complete.
 3. Build (UCRT64 environment): `set MSYSTEM=UCRT64` then
    `usr\bin\bash.exe -lc "cd /d/path/to/MSFS-CDU && tools/ffmpeg/build-ffmpeg.sh /d/path/to/workdir"`
 4. `npm run build` then copies `vendor/ffmpeg/` into the release (`ffmpeg\` next to `MSFS-CDU.exe`).
@@ -47,6 +50,14 @@ binary; it is shipped with the binary.
 
 Every release is accompanied by `MSFS-CDU-<version>-ffmpeg-git-<commit>-source.tar.xz` (`git archive` of the exact,
 unmodified FFmpeg commit) and by iCDU's own source zip, which contains this build script and flags.
+
+## Verified clean build
+
+On 2026-12-22 the build was repeated from scratch: a freshly unpacked MSYS2 base archive (SHA-256 checked against
+`ffmpeg.lock`), a fresh clone of the repository, and both the repository and the work folder in paths containing
+spaces. The source tarball had the same SHA-256 as the reference (`8f6fe1e3…`), `BUILDINFO.txt` matched apart from the
+build time and binary hash, and `ffmpeg.exe` differed from the reference build only in the link timestamps and the
+PE checksum (see below). The toolchain step took about 40 minutes, the build itself about 5.
 
 ## Known deviations
 
