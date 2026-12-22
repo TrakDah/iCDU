@@ -86,7 +86,7 @@ VIDEO AIRCRAFT (iniBuilds A310, A320neo V2, A321LR, A330)
    - Hide on computer: move the window off your screen (iCDU still shows it; this also selects it).
      Tap again (Show on computer) to put it back where it was.
    Tip: pop out all the instruments you want first and tap Hide last. While the MCDU is hidden, or after it has been, MSFS may
-   open a new window in the same place, off your screen. The bar then says WINDOW OFF SCREEN in amber: tap it, and
+   open a new window in the same place, off your screen. The bar then shows an amber button, WINDOW OFF SCREEN: tap it, and
    iCDU puts that window in the middle of your main screen. Nothing is moved until you tap.
 The keys work without a popped-out window. iniBuilds aircraft ignore MCDU keys while the sim is in Active Pause.
 Filming uses the ffmpeg.exe that comes with iCDU (in the ffmpeg folder); nothing else is needed.

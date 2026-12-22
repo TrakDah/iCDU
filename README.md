@@ -59,7 +59,7 @@ iCDU uses one live video feed. FFmpeg is included in the Windows ZIP.
 
 - **Select window** locks iCDU to the MCDU you see on your tablet and resizes that window to fit. Select it before opening a PFD or other instrument.
 - **Hide on computer** moves the selected window off the desktop while the tablet keeps showing it. Tap the eye again to bring it back. Keep the window open and avoid minimizing it.
-- **Pop out your other instruments first, then hide.** MSFS may open a new window where the hidden one is, off your screen. If that happens, the bar says **WINDOW OFF SCREEN** in amber. Tap it to put the window on your main screen.
+- **Pop out your other instruments first, then hide.** MSFS may open a new window where the hidden one is, off your screen. If that happens, the bar shows an amber **WINDOW OFF SCREEN** button. Tap it to put the window on your main screen.
 - **Switching apps** pauses video for that page. Five seconds after the last viewer leaves, the PC stops capturing. Return to the page and the stream reconnects automatically.
 
 ## Community aircraft support

@@ -88,12 +88,14 @@ export const CDU_PAGE = `<!DOCTYPE html>
   #prodbar button:focus-visible { outline:2px solid #fff; }
   #prodbar button[data-active=true] { color:#87eeee; background:#173c42; border-color:#55cacc; }
   #prodbar button:disabled { opacity:.4; }
-  /* Amber caution in the bar, only when a popout is outside the computer's screens; it takes the place of the connection text. */
-  #prodbar #offbtn { display:none; flex:1; min-width:0; width:auto; padding:0 4px; background:none; border:0; box-shadow:none; color:#ffb000; font:700 15px/1.2 "Courier New",Menlo,monospace; letter-spacing:.04em; text-align:right; }
-  #prodbar.off #offbtn { display:block; }
-  #prodbar.off #conn3 { display:none; }
+  /* Amber button in the bar (design 2026-12-22), only when a popout is outside the computer's screens. */
+  #prodbar #offbtn { display:none; flex-shrink:0; width:auto; padding:0 12px; align-items:center; gap:12px; background:#1f1608; border:1px solid #b87412; color:#ffb000; box-shadow:none; font:400 12px/1 Menlo,Consolas,"Courier New",monospace; letter-spacing:.05em; white-space:nowrap; }
+  #prodbar #offbtn b { font-size:16px; font-weight:700; }
+  #prodbar.off #offbtn { display:flex; }
+  @media (max-width:700px) { #prodbar.off #conn3 { display:none; } #prodbar.off #offbtn { margin-left:auto; } }
+  @media (max-width:430px) { #prodbar #offbtn { flex-direction:column; justify-content:center; gap:5px; padding:0 7px; font-size:9px; letter-spacing:0; } #prodbar #offbtn b { font-size:12px; } }
   #conn3 { margin-left:auto; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; color:#aeb8bf; text-align:right; }
-  @media (max-width:430px) { #prodbar { padding:9px 7px; } #prodbar .logo { margin-right:0; } #conn3 { font-size:11px; } #prodbar #offbtn { font-size:12px; letter-spacing:0; } }
+  @media (max-width:430px) { #prodbar { padding:9px 7px; } #prodbar .logo { margin-right:0; } #conn3 { font-size:11px; } }
   button.num { font-size:clamp(16px,3.2svh,32px); font-weight:500; border-radius:50%; aspect-ratio:1; justify-self:center; height:100%; max-width:100%; }
 ${TRISTAR_CSS}
 ${BOEING_CSS}
@@ -142,11 +144,11 @@ ${BOEING_HTML}
   setIcon(hidebtn, 'hide', false, 'Hide on computer: move this window off your screen (iCDU still shows it; also selects it)');
   lockbtn.onclick = function () { lockbtn.disabled = true; popout('lock=' + (locked ? '0' : '1')); };
   hidebtn.onclick = function () { hidebtn.disabled = true; popout('hide=' + (hidden ? '0' : '1')); };
-  // MSFS can open a new popout where the hidden MCDU is, outside every screen. Nothing is moved until the text is tapped.
+  // MSFS can open a new popout where the hidden MCDU is, outside every screen. Nothing is moved until the button is tapped.
   var prodbar = document.getElementById('prodbar'), offbtn = document.getElementById('offbtn');
   function setOff(n) {
     prodbar.classList.toggle('off', n > 0);
-    offbtn.innerHTML = (n > 1 ? n + ' WINDOWS' : 'WINDOW') + ' OFF SCREEN<br>TAP TO SHOW ON PC';
+    offbtn.innerHTML = '<span>' + (n > 1 ? n + ' WINDOWS' : 'WINDOW') + ' OFF SCREEN</span><b>SHOW ON PC ›</b>';
   }
   offbtn.onclick = function () { setOff(0); popout('show=1'); };
   function setConn(t) { conn3.textContent = t; if (window.TriStar) window.TriStar.status(t); if (window.BoeingCDU) window.BoeingCDU.status(t); }
