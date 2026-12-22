@@ -11,13 +11,13 @@ import { VideoSource, resolveFfmpeg } from './video.js';
 import { WindowKeeper, restoreWindowCli } from './window.js';
 import { VERSION } from './version.js';
 import { createProfileSwitch } from './profile-switch.js';
+import { exitWithSim } from './exit-with-sim.js';
 import { execFileSync } from 'node:child_process';
 
 // MSFS-CDU.exe --restore-window: bring the MCDU window back to the middle of the screen (if the program crashed
 // while the window was parked). Starts nothing else. Exit code for Restore-MCDU-window.cmd: see restoreWindowCli
 // (0 restored, 2 failed, 3 no window, 4 several windows: nothing is moved, iCDU cannot know which one it had parked).
 if (process.argv.includes('--restore-window')) process.exit(restoreWindowCli());
-const exitWithSim = process.argv.includes('--exit-with-sim');
 // As MSFS-CDU.exe (Node SEA, tools/build-exe.mjs) the log is next to the exe; otherwise in the repo's logs/.
 const isExe = /msfs-cdu\.exe$/i.test(process.execPath);
 const baseDir = isExe ? path.dirname(process.execPath) : path.resolve(process.argv[1] ? path.dirname(process.argv[1]) : '.', '..');
@@ -44,7 +44,7 @@ const quit = (code) => logFile.end(() => process.exit(code));
 process.on('exit', () => { video?.stop(); keeper?.restore(); });
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGBREAK']) process.on(sig, () => { log.info(`${sig}: exiting`); quit(0); });
 
-log.info(`MSFS-CDU starting${exitWithSim ? ' (exits with the sim)' : ''}`);
+log.info(`MSFS-CDU starting${process.argv.includes('--exit-with-sim') ? ' (exits with the sim)' : ''}`);
 const sim = new Sim(log);
 // 15 fps: 6 fps felt sluggish in testing; ffmpeg used 0.16 % of the CPU at 6 fps. MSFS_CDU_FPS changes it.
 // The bundled ffmpeg.exe with an absolute path (IC-05): <exe folder>\ffmpeg\ffmpeg.exe in the package, vendor\ffmpeg\ffmpeg.exe
@@ -87,14 +87,4 @@ const cdu = startCduServer({ sim, log, profile, profiles: profileApi, video, pop
 // Already running (port in use): exit, so that exe.xml + a manual start do not give two.
 cdu.server.on('error', (e) => { if (e.code === 'EADDRINUSE') { log.warn('Port in use: another MSFS-CDU is running. Exiting.'); quit(0); } });
 
-if (exitWithSim) {
-  // Only when the sim itself closes (quit). On close/error (a temporary interruption, or during the sim's startup)
-  // we stay and Sim reconnects; the 10-minute limit below exits if the sim never comes back.
-  sim.on('lost', (reason) => {
-    if (reason === 'quit') { log.info('Sim closed. Exiting.'); quit(0); return; }
-    log.info(`Sim connection lost (${reason}): waiting for it to come back.`);
-    setTimeout(() => { if (!sim.connected) { log.info('Sim did not come back in 10 min. Exiting.'); quit(0); } }, 600_000).unref();
-  });
-  // If the sim never started within 10 minutes: exit anyway (exe.xml starts us again next time).
-  setTimeout(() => { if (!sim.connected) { log.info('No sim after 10 min. Exiting.'); quit(0); } }, 600_000).unref();
-}
+if (process.argv.includes('--exit-with-sim')) exitWithSim({ sim, log, quit });

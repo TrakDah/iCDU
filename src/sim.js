@@ -66,6 +66,7 @@ export class Sim extends EventEmitter {
     this.handle = handle;
     this.connected = true;
     this.log.info('Connected to MSFS');
+    this.emit('connected');
 
     handle.on('exception', (ex) => this.log.debug?.(`SimConnect exception ${ex.exception} (sendId ${ex.sendId})`));
     const lost = (reason) => {
