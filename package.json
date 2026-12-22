@@ -10,7 +10,7 @@
   },
   "scripts": {
     "start": "node src/main.js",
-    "test": "node --test test/cdu.test.mjs test/datastorage.test.mjs test/highlight.test.mjs test/profiles.test.mjs test/commands.test.mjs test/identity.test.mjs test/popout.test.mjs test/selection.test.mjs test/m6.test.mjs test/installer-address.test.mjs test/video-clients.test.mjs test/cdu-package.test.mjs test/profile-switch.test.mjs test/jpeg-splitter.test.mjs test/window-live.test.mjs test/window-watcher-generation.test.mjs test/server-guard.test.mjs test/exit-with-sim.test.mjs test/profile-read-errors.test.mjs",
+    "test": "node --test test/cdu.test.mjs test/datastorage.test.mjs test/highlight.test.mjs test/profiles.test.mjs test/commands.test.mjs test/identity.test.mjs test/popout.test.mjs test/selection.test.mjs test/m6.test.mjs test/installer-address.test.mjs test/video-clients.test.mjs test/cdu-package.test.mjs test/profile-switch.test.mjs test/jpeg-splitter.test.mjs test/window-live.test.mjs test/window-watcher-generation.test.mjs test/server-guard.test.mjs test/exit-with-sim.test.mjs test/profile-read-errors.test.mjs test/window-hide.test.mjs",
     "package": "node tools/cdu-package.mjs",
     "build": "node tools/build-exe.mjs",
     "release": "node tools/build-exe.mjs && node tools/release.mjs"

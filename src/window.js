@@ -91,8 +91,10 @@ using System; using System.Runtime.InteropServices;
 public static class MsfsCduWinR {
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
   [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
   [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+  public struct RECT { public int L, T, R, B; }
 }
 '@`;
 
@@ -132,7 +134,8 @@ $nw = [int][Math]::Round(${Number(w)} * $s) + ($o.Rt - $o.L) - $c.Rt; $nh = [int
 `;
 }
 
-/** Script that puts the window back: at the saved position (rect = {x,y,w,h} outer size), otherwise in the middle of the main screen.
+/** Script that puts the window back: at the saved position (rect = {x,y,w,h} outer size, or {x,y} to keep its size), otherwise in
+ * the middle of the main screen.
  * A saved position outside all screens counts as unknown: MSFS opens a new popout where the previous one was,
  * so a popout can be born at our parking position [seen 2026-12-21] and Reveal would then put it back there.
  * hwnd = exactly that window (Reveal/Unlock). Without hwnd (MSFS-CDU.exe --restore-window after a crash) only if exactly one
@@ -140,10 +143,12 @@ $nw = [int][Math]::Round(${Number(w)} * $s) + ($o.Rt - $o.L) - $c.Rt; $nh = [int
 export function restoreScript({ className = 'AceApp', title, hwnd = 0, rect = null, w = PARK_SIZE.w, h = PARK_SIZE.h }) {
   const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
   const center = `[int](([MsfsCduWinR]::GetSystemMetrics(0) - ${w}) / 2), [int](([MsfsCduWinR]::GetSystemMetrics(1) - ${h}) / 2), ${w}, ${h}`;
+  const rw = rect?.w ?? '$rw', rh = rect?.h ?? '$rh';
   const pos = rect
-    ? `$vx = [MsfsCduWinR]::GetSystemMetrics(76); $vy = [MsfsCduWinR]::GetSystemMetrics(77); $vw = [MsfsCduWinR]::GetSystemMetrics(78); $vh = [MsfsCduWinR]::GetSystemMetrics(79)
-$on = (${rect.x} + ${rect.w}) -gt ($vx + 50) -and ${rect.x} -lt ($vx + $vw - 50) -and (${rect.y} + ${rect.h}) -gt ($vy + 50) -and ${rect.y} -lt ($vy + $vh - 50)
-$pos = if ($on) { @(${rect.x}, ${rect.y}, ${rect.w}, ${rect.h}) } else { @(${center}) }`
+    ? `${rect.w ? '' : `$cr = New-Object MsfsCduWinR+RECT; [void][MsfsCduWinR]::GetWindowRect($h, [ref]$cr); $rw = $cr.R - $cr.L; $rh = $cr.B - $cr.T
+`}$vx = [MsfsCduWinR]::GetSystemMetrics(76); $vy = [MsfsCduWinR]::GetSystemMetrics(77); $vw = [MsfsCduWinR]::GetSystemMetrics(78); $vh = [MsfsCduWinR]::GetSystemMetrics(79)
+$on = (${rect.x} + ${rw}) -gt ($vx + 50) -and ${rect.x} -lt ($vx + $vw - 50) -and (${rect.y} + ${rh}) -gt ($vy + 50) -and ${rect.y} -lt ($vy + $vh - 50)
+$pos = if ($on) { @(${rect.x}, ${rect.y}, ${rw}, ${rh}) } else { @(${center}) }`
     : `$pos = @(${center})`;
   return `${WIN_TYPE}
 ${hwnd ? `$h = [IntPtr][int64]${Number(hwnd)}; if (-not [MsfsCduWinR]::IsWindow($h)) { $h = [IntPtr]::Zero }` : `$all = @(); $p = [IntPtr]::Zero
@@ -187,7 +192,9 @@ export class WindowKeeper {
    * @param {{ log: any, onChange: (win: {x,y,w,h}|null) => void, onHandle?: (hwnd: number|null) => void }} o */
   constructor({ log, onChange, onHandle = () => {}, onResized = () => {} }) {
     this.log = log; this.onChange = onChange; this.onHandle = onHandle; this.onResized = onResized;
-    this.proc = null; this.title = null; this.hwnd = null; this.orig = null;
+    this.proc = null; this.title = null; this.hwnd = null;
+    // Where the user has the window ({x,y} from the watcher, {x,y,w,h} once parked); never the parked position.
+    this.home = null; this.restarted = false;
     this.mode = 'latest'; this.locked = false; this.hide = false;
     this.size = MCDU_SIZE; this.preSelect = null;
   }
@@ -199,7 +206,7 @@ export class WindowKeeper {
     this.popout = popout;
     if (title === this.title) return;
     this.stop(); this.restoreHidden(); this.restoreSize();
-    this.title = title; this.setHandle(null); this.orig = null; this.preSelect = null;
+    this.title = title; this.setHandle(null); this.home = null; this.preSelect = null;
     this.mode = 'latest'; this.locked = false; this.hide = false;
     if (title) this.start();
   }
@@ -219,11 +226,7 @@ export class WindowKeeper {
       buf += c; let i;
       while (this.proc === proc && (i = buf.indexOf('\n')) >= 0) {
         const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
-        if (line.startsWith('hwnd:')) { const h = Number(line.slice(5)) || null; if (h !== this.hwnd) this.orig = null; this.setHandle(h); continue; }
-        if (line.startsWith('lost:')) { this.log.info(`Window: locked window ${line.slice(5)} closed, waiting for a new popout`); this.lost(); continue; }
-        if (line.startsWith('orig:')) { this.orig = parseWindowLine(line.slice(5)); this.log.info(`Window: ${line}`); continue; }
-        const win = parseWindowLine(line);
-        if (win || line === 'none') { this.log.info(`Window: ${line}`); this.onChange(win); }
+        this.line(line);
       }
     });
     let err = '';
@@ -233,9 +236,28 @@ export class WindowKeeper {
       if (this.proc !== proc) return;
       this.proc = null;
       this.log.warn(`Window: watcher exited (${code}) ${err.trim().split('\n').pop() ?? ''}`);
+      this.watcherRestarted();
       this.retry = setTimeout(() => { if (!this.proc && this.title) this.start(); }, 10000);
     });
   }
+
+  /** One line from the watcher (see parkScript). */
+  line(line) {
+    if (line.startsWith('hwnd:')) { const h = Number(line.slice(5)) || null; if (h !== this.hwnd) this.home = null; this.setHandle(h); return; }
+    if (line.startsWith('lost:')) { this.log.info(`Window: locked window ${line.slice(5)} closed, waiting for a new popout`); this.lost(); return; }
+    if (line.startsWith('orig:')) {
+      this.log.info(`Window: ${line}`);
+      // A watcher that was restarted while the window was parked reports the parked position: keep the one we have.
+      if (!(this.restarted && this.home)) this.home = parseWindowLine(line.slice(5));
+      return;
+    }
+    const win = parseWindowLine(line);
+    if (win && !this.hide) this.home = { x: win.x, y: win.y };   // known before Hide, so that Show right after Hide finds it
+    if (win || line === 'none') { this.log.info(`Window: ${line}`); this.onChange(win); }
+  }
+
+  /** The watcher ended by itself and will be started again: what it says about the original position is no longer reliable. */
+  watcherRestarted() { this.restarted = true; }
 
   stop() { clearTimeout(this.retry); const p = this.proc; this.proc = null; if (p) p.kill(); }
 
@@ -273,7 +295,7 @@ export class WindowKeeper {
     if (on) {
       if (!this.hwnd) return false;
       if (!this.locked) this.selectSize();
-      this.locked = true; this.mode = 'lock'; this.hide = true;
+      this.locked = true; this.mode = 'lock'; this.hide = true; this.restarted = false;
     } else {
       this.stop(); this.restoreHidden(); this.hide = false;
     }
@@ -284,7 +306,7 @@ export class WindowKeeper {
 
   /** The locked window closed: waiting state. No existing window is captured, only a new popout. */
   lost() {
-    this.locked = false; this.hide = false; this.orig = null; this.preSelect = null; this.mode = 'wait';
+    this.locked = false; this.hide = false; this.home = null; this.preSelect = null; this.mode = 'wait';
     this.setHandle(null);
     this.restart();
   }
@@ -293,7 +315,7 @@ export class WindowKeeper {
   restoreHidden() {
     const hwnd = this.hwnd;
     if (!this.hide || !hwnd || !this.title) return;
-    try { this.log.info(`Window: restore ${hwnd} ${runPowerShellSync(restoreScript({ title: this.title, hwnd, rect: this.orig }))}`); } catch { /* the sim is gone */ }
+    try { this.log.info(`Window: restore ${hwnd} ${runPowerShellSync(restoreScript({ title: this.title, hwnd, rect: this.home }))}`); } catch { /* the sim is gone */ }
   }
 
   /** Give the selected window the MCDU's size; remember the size before. Synchronous. */
