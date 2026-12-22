@@ -36,7 +36,7 @@ foreach ($w in $ws) { $r = New-Object TestWin+RECT; [void][TestWin]::GetWindowRe
   const p = spawn('powershell', ['-NoProfile', '-Command', script], { windowsHide: true });
   let out = '';
   p.stdout.on('data', (d) => { out += d; });
-  const ready = new Promise((resolve) => { const t = setInterval(() => { const m = /hwnds:([\d,]+)/.exec(out); if (m) { clearInterval(t); resolve(m[1].split(',')); } }, 100); setTimeout(() => { clearInterval(t); resolve([]); }, 30000); });
+  const ready = new Promise((resolve) => { let late; const t = setInterval(() => { const m = /hwnds:([\d,]+)/.exec(out); if (m) { clearInterval(t); clearTimeout(late); resolve(m[1].split(',')); } }, 100); late = setTimeout(() => { clearInterval(t); resolve([]); }, 30000); });
   const done = new Promise((resolve) => p.on('exit', () => resolve([...out.matchAll(/win:(\d+):(True|False):(-?\d+),(-?\d+)/g)].map((m) => ({ hwnd: m[1], iconic: m[2] === 'True', x: +m[3], y: +m[4] })))));
   return { ready, done };
 }
