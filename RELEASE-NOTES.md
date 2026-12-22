@@ -1,6 +1,33 @@
 # iCDU release notes
 
-Private beta, not published. Program files are named MSFS-CDU.
+Beta software. Program files are named MSFS-CDU.
+
+## 1.0.0-beta.3 (2026-12-22)
+
+- **Choose the folder:** the installer asks where iCDU should be. Press Enter for `iCDU` in your user folder, or paste
+  another path. Program, logs and your own profiles are all in that folder. An existing installation is found and
+  can be moved; your profiles and choices are copied.
+- **Automatic start is optional.** Without it, start iCDU with the new `Start-iCDU.cmd`.
+- **`INSTALLED-FILES.txt`** in iCDU's folder lists everything iCDU has put on the PC, also outside that folder.
+  `Uninstall.cmd` and `Restore-MCDU-window.cmd` work from the folder they are in.
+- **iCDU's bar is at the top** of the page in every layout, and the gear is now on the L-1011, CJ4 and A32NX too.
+- **Safer page:** key presses, window buttons and profile changes are only accepted from iCDU's own page, not from other
+  web pages. A malformed address no longer stops iCDU.
+- **After an interruption:** iCDU no longer exits while the sim is connected because of an old 10-minute timer.
+- **Profiles:** a profile file that cannot be read at that moment no longer makes profiles disappear. A late answer
+  from the sim about the aircraft is no longer taken as a change.
+- **Several pop-outs:** showing a hidden window again, restarting the window watcher and the order of overlapping
+  windows are handled without touching other windows.
+
+What was checked for this version:
+
+- Automated tests, and installer tests in simulated Windows profiles.
+- In the simulator, with a build from the same day that had the fixes above but not the bar at the top or the new installer
+  questions: the 747-8, with automatic start, display and keys.
+- **Not yet tried in the simulator:** this exact version; reconnecting after an interruption on a video aircraft;
+  switching between text and video aircraft in one session; several pop-outs at once; the window restore tool; the
+  compatibility checks in `GLOBAL-OVERRIDES.md`; uninstalling a real installation. The aircraft marked "verified" in
+  `README.txt` were verified with earlier versions.
 
 ## 1.0.0-beta.2 (2026-12-21)
 
