@@ -83,8 +83,12 @@ export const CDU_PAGE = `<!DOCTYPE html>
   #prodbar button:focus-visible { outline:2px solid #fff; }
   #prodbar button[data-active=true] { color:#87eeee; background:#173c42; border-color:#55cacc; }
   #prodbar button:disabled { opacity:.4; }
+  /* Amber caution in the bar, only when a popout is outside the computer's screens; it takes the place of the connection text. */
+  #prodbar #offbtn { display:none; flex:1; min-width:0; width:auto; padding:0 4px; background:none; border:0; box-shadow:none; color:#ffb000; font:700 15px/1.2 "Courier New",Menlo,monospace; letter-spacing:.04em; text-align:right; }
+  #prodbar.off #offbtn { display:block; }
+  #prodbar.off #conn3 { display:none; }
   #conn3 { margin-left:auto; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; color:#aeb8bf; text-align:right; }
-  @media (max-width:430px) { #prodbar { padding:9px 7px; } #prodbar .logo { margin-right:0; } #conn3 { font-size:11px; } }
+  @media (max-width:430px) { #prodbar { padding:9px 7px; } #prodbar .logo { margin-right:0; } #conn3 { font-size:11px; } #prodbar #offbtn { font-size:12px; letter-spacing:0; } }
   button.num { font-size:clamp(16px,3.2svh,32px); font-weight:500; border-radius:50%; aspect-ratio:1; justify-self:center; height:100%; max-width:100%; }
 ${TRISTAR_CSS}
 ${BOEING_CSS}
@@ -92,7 +96,7 @@ ${BOEING_CSS}
 </head>
 <body>
 <div id="cdu">
-  <nav id="prodbar" aria-label="iCDU"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 685 157" role="img" aria-label="iCDU"><g fill="#FCFCFF"><g fill="#70EDF0"><rect width="49" height="33" rx="3"/><rect y="46" width="49" height="111" rx="3"/></g><path d="M273 56h-50V46c0-6-3-9-10-9h-79c-7 0-10 3-10 10v61c0 7 3 10 10 10h79c7 0 10-3 10-9v-6h50v16c0 23-19 38-42 38H117c-24 0-42-16-42-39V39C75 16 93 0 117 0h114c23 0 42 16 42 39z"/><path fill-rule="evenodd" d="M289 0h139c29 0 51 20 51 46v65c0 26-22 46-51 46H289zM338 38v80h71c13 0 21-8 21-21V59c0-13-8-21-21-21z"/><path d="M493 0h48v108c0 7 4 10 11 10h73c7 0 11-3 11-10V0h49v117c0 24-19 40-43 40H536c-24 0-43-16-43-40z"/></g></svg><button id="lockbtn" disabled></button><button id="hidebtn" disabled></button><span id="conn3"></span><a class="proflink" href="/profiles" aria-label="Aircraft profiles (settings)" title="Aircraft profiles"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g fill="currentColor"><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(0 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(45 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(90 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(135 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(180 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(225 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(270 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(315 12 12)"/></g><circle cx="12" cy="12" r="5.6" fill="none" stroke="currentColor" stroke-width="3.4"/></svg></a></nav>
+  <nav id="prodbar" aria-label="iCDU"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 685 157" role="img" aria-label="iCDU"><g fill="#FCFCFF"><g fill="#70EDF0"><rect width="49" height="33" rx="3"/><rect y="46" width="49" height="111" rx="3"/></g><path d="M273 56h-50V46c0-6-3-9-10-9h-79c-7 0-10 3-10 10v61c0 7 3 10 10 10h79c7 0 10-3 10-9v-6h50v16c0 23-19 38-42 38H117c-24 0-42-16-42-39V39C75 16 93 0 117 0h114c23 0 42 16 42 39z"/><path fill-rule="evenodd" d="M289 0h139c29 0 51 20 51 46v65c0 26-22 46-51 46H289zM338 38v80h71c13 0 21-8 21-21V59c0-13-8-21-21-21z"/><path d="M493 0h48v108c0 7 4 10 11 10h73c7 0 11-3 11-10V0h49v117c0 24-19 40-43 40H536c-24 0-43-16-43-40z"/></g></svg><button id="lockbtn" disabled></button><button id="hidebtn" disabled></button><button id="offbtn"></button><span id="conn3"></span><a class="proflink" href="/profiles" aria-label="Aircraft profiles (settings)" title="Aircraft profiles"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g fill="currentColor"><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(0 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(45 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(90 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(135 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(180 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(225 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(270 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(315 12 12)"/></g><circle cx="12" cy="12" r="5.6" fill="none" stroke="currentColor" stroke-width="3.4"/></svg></a></nav>
   <div id="top">
     <div class="lsk" id="lskL"></div>
     <div id="screen"><img id="video" alt=""><div id="overlay">Connecting…</div></div>
@@ -133,6 +137,13 @@ ${BOEING_HTML}
   setIcon(hidebtn, 'hide', false, 'Hide on computer: move this window off your screen (iCDU still shows it; also selects it)');
   lockbtn.onclick = function () { lockbtn.disabled = true; popout('lock=' + (locked ? '0' : '1')); };
   hidebtn.onclick = function () { hidebtn.disabled = true; popout('hide=' + (hidden ? '0' : '1')); };
+  // MSFS can open a new popout where the hidden MCDU is, outside every screen. Nothing is moved until the text is tapped.
+  var prodbar = document.getElementById('prodbar'), offbtn = document.getElementById('offbtn');
+  function setOff(n) {
+    prodbar.classList.toggle('off', n > 0);
+    offbtn.innerHTML = (n > 1 ? n + ' WINDOWS' : 'WINDOW') + ' OFF SCREEN<br>TAP TO SHOW ON PC';
+  }
+  offbtn.onclick = function () { setOff(0); popout('show=1'); };
   function setConn(t) { conn3.textContent = t; if (window.TriStar) window.TriStar.status(t); if (window.BoeingCDU) window.BoeingCDU.status(t); }
   function btn(parent, key, label, cls) {
     var b = document.createElement('button');
@@ -331,12 +342,13 @@ ${BOEING_HTML}
     setConn(msg ? msg.split('\\n')[0] : 'Connected' + (st.name ? ': ' + st.name : ''));
     hidden = !!st.hidePopout; locked = !!st.lockPopout;
     setIcon(lockbtn, locked ? 'release' : 'select', locked, locked
-      ? 'Release window: give it back its size and follow the window you pop out last'
+      ? 'Release window: give it back its size and follow the next window you pop out'
       : 'Select window: keep showing this window, ignore all other popouts and size it to the MCDU');
     setIcon(hidebtn, hidden ? 'show' : 'hide', hidden, hidden
       ? 'Show on computer: put this window back where it was'
       : 'Hide on computer: move this window off your screen (iCDU still shows it; also selects it)');
     hidebtn.disabled = !st.popout;
+    setOff(st.sim ? st.offscreen || 0 : 0);
     lockbtn.disabled = !st.popout && !locked;
     // Also when the aircraft is not supported: otherwise the previous aircraft's screen would remain.
     window.BoeingCDU.message(msg && (!st.screen || !st.supported) ? msg : '');
@@ -476,7 +488,7 @@ ${BOEING_HTML}
     // stream died, and the status looks the same as before. So a lost connection also gives a new video stream.
     var lost = false;
     es.onerror = function () {
-      lost = true; setConn('No connection to iCDU…');
+      lost = true; setOff(0); setConn('No connection to iCDU…');
       // Meanwhile the message instead of a dead picture or Safari's broken image icon. The new stream has an image of its own.
       if (videoOn && video) { video.style.visibility = 'hidden'; overlay.classList.add('wait'); overlay.style.display = ''; overlay.textContent = 'No connection to iCDU…'; }
     };

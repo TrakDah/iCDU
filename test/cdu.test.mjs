@@ -101,7 +101,7 @@ test('Page: when iCDU comes back after a restart the video is requested again', 
   let es;
   class FakeSource { constructor() { es = this; } addEventListener() {} }
   const video = { style: {} }, overlay = { style: {}, classList: { add() {} } };
-  new Function('EventSource', 'setConn', 'requestReconnect', 'videoOn', 'video', 'overlay', `${src}; connect();`)(FakeSource, () => {}, (why) => asked.push(why), true, video, overlay);
+  new Function('EventSource', 'setConn', 'requestReconnect', 'videoOn', 'video', 'overlay', 'setOff', `${src}; connect();`)(FakeSource, () => {}, (why) => asked.push(why), true, video, overlay, () => {});
   es.onopen(); assert.equal(asked.length, 0);              // the first connection starts nothing extra
   assert.equal(video.style.visibility, undefined);
   es.onerror(); assert.equal(video.style.visibility, 'hidden'); assert.match(overlay.textContent, /No connection/);   // no broken image icon

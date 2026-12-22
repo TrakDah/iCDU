@@ -79,12 +79,15 @@ THE IPAD
 VIDEO AIRCRAFT (iniBuilds A310, A320neo V2, A321LR, A330)
 1. In the cockpit, hold Right Alt and click the captain's MCDU screen. It opens in its own window.
 2. Leave that window open (do not minimize it). iCDU shows the window you popped out last.
-3. Two buttons in the bar at the top of the page control that window on the PC. iCDU only ever touches the one window you
-   chose with them, never any other window:
+3. Two buttons in the bar at the top of the page control that window on the PC. iCDU only touches the window you
+   chose with them:
    - Select window: keep showing this window even if you pop out others, and size it to the MCDU.
-     Tap again (Release window) to give it back its size and follow the window you pop out last.
+     Tap again (Release window) to give it back its size. iCDU then follows the next window you pop out.
    - Hide on computer: move the window off your screen (iCDU still shows it; this also selects it).
      Tap again (Show on computer) to put it back where it was.
+   Tip: pop out all the instruments you want first and tap Hide last. While the MCDU is hidden, or after it has been, MSFS may
+   open a new window in the same place, off your screen. The bar then says WINDOW OFF SCREEN in amber: tap it, and
+   iCDU puts that window in the middle of your main screen. Nothing is moved until you tap.
 The keys work without a popped-out window. iniBuilds aircraft ignore MCDU keys while the sim is in Active Pause.
 Filming uses the ffmpeg.exe that comes with iCDU (in the ffmpeg folder); nothing else is needed.
 If iCDU stops while the window is hidden: double-click Restore-MCDU-window.cmd in iCDU's folder. It only moves the window when

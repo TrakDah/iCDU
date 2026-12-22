@@ -95,6 +95,7 @@ export function startCduServer({ sim, log, profile, profiles = null, video, popo
       popout: screenType === 'video' && !!popout?.hwnd,   // a popped-out window is being followed: Hide/Reveal can be pressed
       hidePopout: !!popout?.hide,
       lockPopout: !!popout?.locked,
+      offscreen: screenType === 'video' ? popout?.offscreen?.length ?? 0 : 0,   // popouts outside every screen: the page offers to fetch them
     };
   };
   const push = (event, data) => {
@@ -215,9 +216,10 @@ export function startCduServer({ sim, log, profile, profiles = null, video, popo
         sendCmds(side); return;
       }
       // Lock/Unlock and Hide/Reveal for the video aircraft's popout (IC-03). ?lock=1|0 or ?hide=1|0.
+      // ?show=1: put the popouts that are outside every screen on the main screen.
       if (req.method === 'POST' && url.pathname === '/api/popout') {
         const q = url.searchParams;
-        const ok = !!popout && (q.has('lock') ? popout.setLock(q.get('lock') === '1') : q.has('hide') ? popout.setHide(q.get('hide') === '1') : false);
+        const ok = !!popout && (q.has('lock') ? popout.setLock(q.get('lock') === '1') : q.has('hide') ? popout.setHide(q.get('hide') === '1') : q.get('show') === '1' ? popout.showOffscreen() : false);
         json(res, 200, { ok, locked: !!popout?.locked, hide: !!popout?.hide }); return;
       }
       if (req.method === 'GET' && url.pathname === '/api/status') { json(res, 200, status()); return; }

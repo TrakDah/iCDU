@@ -10,7 +10,7 @@ const quiet = { info() {}, warn() {}, debug() {} };
 
 /** A server on a free port, and a raw request (fetch would normalise the address and set its own Host and Origin). */
 async function serve(extra = {}) {
-  const sent = [], popout = { hwnd: 1, locked: false, hide: false, calls: [], setLock(v) { this.calls.push(['lock', v]); return true; }, setHide(v) { this.calls.push(['hide', v]); return true; } };
+  const sent = [], popout = { hwnd: 1, locked: false, hide: false, calls: [], setLock(v) { this.calls.push(['lock', v]); return true; }, setHide(v) { this.calls.push(['hide', v]); return true; }, showOffscreen: () => true };
   const profile = { id: 'x', screen: 'text', control: () => ({ input: 'A' }), pressSeq: (k) => [{ input: k, value: 1 }], queueMs: () => 0 };
   const sim = { connected: true, send: (s) => { sent.push(s); return true; }, schedule: (f) => f() };
   const cdu = startCduServer({ sim, log: quiet, profile: () => profile, popout, port: 0, ...extra });
@@ -33,7 +33,7 @@ test('Server: a malformed address is answered with 400 and iCDU keeps running', 
 
 // ---- Other web pages (point 5) ----
 const JSON_TYPE = { 'Content-Type': 'application/json' };
-const PAGE_CALLS = [['/api/key', '{"key":"A"}'], ['/api/popout?lock=1', ''], ['/api/popout?hide=1', ''], ['/api/profiles/assign', '{}'],
+const PAGE_CALLS = [['/api/key', '{"key":"A"}'], ['/api/popout?lock=1', ''], ['/api/popout?hide=1', ''], ['/api/popout?show=1', ''], ['/api/profiles/assign', '{}'],
   ['/api/profiles/unassign', '{}'], ['/api/profiles/experimental', '{"on":true}'], ['/api/profiles/reload', '{}']];
 const SIM_CALLS = [['POST', '/api/screen', '{"side":1,"rows":[]}'], ['POST', '/api/sync', '{"v":4,"side":1,"screen":null}'], ['GET', '/api/cmd?side=1&v=2', undefined]];
 const profilesApi = () => { const calls = []; const f = (n) => (...a) => { calls.push(n); void a; return null; };

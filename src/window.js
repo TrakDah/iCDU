@@ -16,7 +16,9 @@ export const PARK_SIZE = { w: 680, h: 640 };
  *  - mode 'lock': only the window cur; all others are ignored. If it closes, "lost:N" is written and nothing else is captured.
  *  - mode 'wait' (after a locked window closed): capture no existing window, only a new popout.
  * hide (only with lock): park the window off screen. Without hide no window is touched (instruments on external screens).
- * Writes "hwnd:N" (0 = none), "orig:x,y,w,h" (outer size before parking), "x,y,w,h" (the client area) and "none". */
+ * Writes "hwnd:N" (0 = none), "orig:x,y,w,h" (outer size before parking), "x,y,w,h" (the client area) and "none", and
+ * "off:N,N" when the popouts that are outside every screen change (not the one iCDU itself has hidden). They are only
+ * reported: MSFS may open a new popout where the hidden MCDU is, and the user can fetch it with a button on the iPad. */
 // owned/processes (the popout type in src/profiles/registry.js): only windows owned by another window and belonging to
 // the simulator's process are captured, regardless of title (Sprint 01B M4, docs/architecture.md section 9).
 export function parkScript({ className = 'AceApp', title, w = PARK_SIZE.w, h = PARK_SIZE.h, mode = 'latest', hide = false, cur = 0, owned = false, processes = [] }) {
@@ -36,6 +38,7 @@ public static class MsfsCduWin {
   [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
   [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr h, uint cmd);
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+  [DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
   public struct RECT { public int L, T, R, B; }
 }
 '@
@@ -53,7 +56,7 @@ function Test-Popout($cand) {
 }
 $mode = '${mode}'
 $hide = $${hide && mode === 'lock' ? 'true' : 'false'}
-$known = @(); $first = $true; $cur = [int64]${Number(cur) || 0}; $sent = -1; $last = ''; $parked = 0
+$known = @(); $first = $true; $cur = [int64]${Number(cur) || 0}; $sent = -1; $last = ''; $parked = 0; $offSent = ''; $offBefore = @()
 while ($true) {
   $now = @(); $p = [IntPtr]::Zero
   do { $p = [MsfsCduWin]::FindWindowEx([IntPtr]::Zero, $p, ${q(className)}, ${q(title)}); if ($p -ne [IntPtr]::Zero -and (Test-Popout $p)) { $now += [int64]$p } } while ($p -ne [IntPtr]::Zero)
@@ -84,6 +87,10 @@ while ($true) {
     $s = "$($r.L),$($r.T),$($c.R),$($c.B)"
   }
   if ($s -ne $last) { Out $s; $last = $s }
+  # Outside every screen (MONITOR_DEFAULTTONULL) twice in a row: MSFS often moves a new popout itself within a second.
+  $off = @($now | Where-Object { -not ($hide -and $_ -eq $cur) -and -not [MsfsCduWin]::IsIconic([IntPtr]$_) -and [MsfsCduWin]::MonitorFromWindow([IntPtr]$_, 0) -eq [IntPtr]::Zero } | Sort-Object)
+  $offNow = @($off | Where-Object { $offBefore -contains $_ }) -join ','; $offBefore = $off
+  if ($offNow -ne $offSent) { $offSent = $offNow; Out "off:$offNow" }
   Start-Sleep -Milliseconds 1000
 }
 `;
@@ -97,6 +104,7 @@ public static class MsfsCduWinR {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
   [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+  [DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
   public struct RECT { public int L, T, R, B; }
 }
 '@`;
@@ -163,6 +171,25 @@ if ($h -eq [IntPtr]::Zero) { 'none' } elseif ([MsfsCduWinR]::SetWindowPos($h, [I
 `;
 }
 
+/** Script that puts the given windows in the middle of the main screen, a step apart, with their size kept. Only windows that
+ * still have the class and the title and are still outside every screen. Writes "shown:N,N". */
+export function showScript({ className = 'AceApp', title, hwnds }) {
+  const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
+  return `${WIN_TYPE}
+$want = @(${hwnds.map(Number).join(', ')}); $shown = @(); $p = [IntPtr]::Zero; $all = @()
+do { $p = [MsfsCduWinR]::FindWindowEx([IntPtr]::Zero, $p, ${q(className)}, ${q(title)}); if ($p -ne [IntPtr]::Zero) { $all += [int64]$p } } while ($p -ne [IntPtr]::Zero)
+foreach ($n in $want) {
+  $h = [IntPtr][int64]$n
+  if ($all -notcontains $n -or [MsfsCduWinR]::MonitorFromWindow($h, 0) -ne [IntPtr]::Zero) { continue }
+  $r = New-Object MsfsCduWinR+RECT; [void][MsfsCduWinR]::GetWindowRect($h, [ref]$r)
+  $x = [Math]::Max(0, [int](([MsfsCduWinR]::GetSystemMetrics(0) - ($r.R - $r.L)) / 2) + 40 * $shown.Count)
+  $y = [Math]::Max(0, [int](([MsfsCduWinR]::GetSystemMetrics(1) - ($r.B - $r.T)) / 2) + 40 * $shown.Count)
+  if ([MsfsCduWinR]::SetWindowPos($h, [IntPtr]::Zero, $x, $y, 0, 0, 0x15)) { $shown += $n }
+}
+"shown:$($shown -join ',')"
+`;
+}
+
 /** Runs a PowerShell script synchronously (on exit, and for MSFS-CDU.exe --restore-window). Returns its output, or
  * "error: ..." if PowerShell could not start, timed out or failed. */
 export function runPowerShellSync(script, spawn = spawnSync) {
@@ -200,6 +227,7 @@ export class WindowKeeper {
     this.home = null; this.restarted = false;
     this.mode = 'latest'; this.locked = false; this.hide = false;
     this.size = MCDU_SIZE; this.preSelect = null;
+    this.offscreen = [];   // popouts outside every screen (handles), except the one that is hidden with Hide
   }
 
   /** Window title to watch (exact), or null to stop. New aircraft or new session: everything is reset. */
@@ -248,6 +276,11 @@ export class WindowKeeper {
   line(line) {
     if (line.startsWith('hwnd:')) { const h = Number(line.slice(5)) || null; if (h !== this.hwnd) this.home = null; this.setHandle(h); return; }
     if (line.startsWith('lost:')) { this.log.info(`Window: locked window ${line.slice(5)} closed, waiting for a new popout`); this.lost(); return; }
+    if (line.startsWith('off:')) {
+      this.offscreen = line.slice(4).split(',').map(Number).filter(Boolean);
+      this.log.info(`Window: outside the screens: ${this.offscreen.join(', ') || 'none'}`);
+      return;
+    }
     if (line.startsWith('orig:')) {
       this.log.info(`Window: ${line}`);
       // A watcher that was restarted while the window was parked reports the parked position: keep the one we have.
@@ -262,7 +295,7 @@ export class WindowKeeper {
   /** The watcher ended by itself and will be started again: what it says about the original position is no longer reliable. */
   watcherRestarted() { this.restarted = true; }
 
-  stop() { clearTimeout(this.retry); const p = this.proc; this.proc = null; if (p) p.kill(); }
+  stop() { clearTimeout(this.retry); this.offscreen = []; const p = this.proc; this.proc = null; if (p) p.kill(); }
 
   restart() { this.stop(); if (this.title) this.start(); }
 
@@ -344,6 +377,17 @@ export class WindowKeeper {
       if (sized) this.onResized();
       this.log.info(`Window: unsize ${hwnd} ${sized?.[1] ?? 'none'}`);
     } catch { /* the sim is gone */ }
+  }
+
+  /** The button on the iPad: put the popouts that are outside every screen on the main screen. Only on a press, and never the
+   * window that is hidden with Hide. */
+  showOffscreen() {
+    const hwnds = this.offscreen.filter((h) => !(this.hide && h === this.hwnd));
+    if (!hwnds.length || !this.title) return false;
+    const out = runPowerShellSync(showScript({ className: this.popout?.className, title: this.title, hwnds }));
+    this.offscreen = [];   // the watcher reports again if any of them is still outside
+    this.log.info(`Window: show on computer ${hwnds.join(', ')} -> ${out}`);
+    return /^shown:\d/.test(out);
   }
 
   /** Exit: put a parked window and its size back. */

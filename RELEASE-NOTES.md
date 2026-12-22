@@ -8,6 +8,8 @@ Beta software. Program files are named MSFS-CDU.
   it reconnects. Coming from beta.3 or earlier, close it and open it again once (or add the icon again).
 - **Less delay on the pop-out aircraft:** iCDU's own video step is about 0.15 seconds faster.
 - **The picture comes back by itself** on the pop-out aircraft if iCDU is restarted while the page is open.
+- **Windows that open off your screen:** after Hide on computer, MSFS may open a new pop-out where the hidden one is. The bar
+  now says WINDOW OFF SCREEN in amber; tap it to bring the window to your main screen.
 - **The Home Screen icon is named iCDU** instead of CDU. This applies to icons you add from now on.
 
 ## 1.0.0-beta.3 (2026-12-22)

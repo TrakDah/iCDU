@@ -56,6 +56,24 @@ test('Hide: a second Hide uses the new position, and another window never inheri
   k.line('hwnd:8'); assert.equal(k.home, null);
 });
 
+test('Off screen, live: a popout outside every screen is reported, and only a press brings it back; the hidden one is left out', win32, async () => {
+  const w = fakeWindows(2, { wait: 16 });                  // at -3000,-3000 and -3200,-3000
+  const hwnds = (await w.ready).map(Number);
+  const k = new WindowKeeper({ log, onChange() {} });
+  let shown;
+  try {
+    k.watch(TITLE, { w: 200, h: 180 }, { className: CLS });
+    assert.ok(await until(() => k.offscreen.length === 2), 'both are reported');
+    k.setHide(true);
+    const hidden = k.hwnd, other = hwnds.find((h) => h !== hidden);
+    assert.ok(await until(() => k.offscreen.length), 'reported again while the other one is hidden');
+    assert.deepEqual(k.offscreen, [other], 'the window hidden with Hide is not reported');
+    shown = other; assert.equal(k.showOffscreen(), true);
+    assert.deepEqual(k.offscreen, []); assert.equal(k.showOffscreen(), false);
+  } finally { k.stop(); }
+  for (const r of await w.done) assert.equal(r.x >= 0 && r.y >= 0, Number(r.hwnd) === shown, `${r.hwnd} at ${r.x},${r.y}`);
+});
+
 test('Restore: a position without a size keeps the window\'s size', () => {
   const s = restoreScript({ title: 'W', hwnd: 7, rect: { x: 500, y: 400 } });
   assert.match(s, /GetWindowRect/); assert.match(s, /@\(500, 400, \$rw, \$rh\)/); assert.doesNotMatch(s, /undefined|NaN/);
