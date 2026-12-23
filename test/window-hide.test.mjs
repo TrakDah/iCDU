@@ -74,6 +74,23 @@ test('Off screen, live: a popout outside every screen is reported, and only a pr
   for (const r of await w.done) assert.equal(r.x >= 0 && r.y >= 0, Number(r.hwnd) === shown, `${r.hwnd} at ${r.x},${r.y}`);
 });
 
+test('Off screen, live: a popout with another title is found and brought back too, but only one of the simulator\'s', win32, async () => {
+  const w = fakeWindows(1, { wait: 14, more: [['SD', true], ['not a popout', false]] }), hwnds = (await w.ready).map(Number);
+  assert.equal(hwnds.length, 3);
+  const mk = () => new WindowKeeper({ log, onChange() {} });
+  const k = mk(), foreign = mk();
+  try {
+    k.watch(TITLE, { w: 200, h: 180 }, { className: CLS, processes: ['powershell'] });
+    foreign.watch(TITLE, { w: 200, h: 180 }, { className: CLS, processes: ['FlightSimulator2024'] });
+    assert.ok(await until(() => k.offscreen.length === 2), 'the followed one and the one with another title');
+    assert.deepEqual([...k.offscreen].sort(), [hwnds[0], hwnds[1]].sort());
+    assert.equal(k.hwnd, hwnds[0], 'the other one is never followed');
+    assert.deepEqual(foreign.offscreen, [], 'another program\'s windows are not reported');
+    assert.equal(k.showOffscreen(), true);
+  } finally { k.stop(); foreign.stop(); }
+  for (const r of await w.done) assert.equal(r.x >= 0 && r.y >= 0, Number(r.hwnd) !== hwnds[2], `${r.hwnd} at ${r.x},${r.y}`);
+});
+
 test('Restore: a position without a size keeps the window\'s size', () => {
   const s = restoreScript({ title: 'W', hwnd: 7, rect: { x: 500, y: 400 } });
   assert.match(s, /GetWindowRect/); assert.match(s, /@\(500, 400, \$rw, \$rh\)/); assert.doesNotMatch(s, /undefined|NaN/);

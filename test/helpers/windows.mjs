@@ -9,8 +9,9 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const CLS = `ICDUTestWin${process.pid}`;
 export const TITLE = `ICDU TEST ${process.pid}`;
 
-/** Creates n windows of class CLS (style: minimised if min), prints their handles, waits, then prints "iconic"/rect per window. */
-export function fakeWindows(n, { min = false, wait = 8, x = -3000, y = -3000 } = {}) {
+/** more: further windows as [title, owned], marked visible but never drawn (layered without attributes) and never activated.
+ * Creates n windows of class CLS (style: minimised if min), prints their handles, waits, then prints "iconic"/rect per window. */
+export function fakeWindows(n, { min = false, wait = 8, x = -3000, y = -3000, more = [] } = {}) {
   const script = `
 Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices;
@@ -29,6 +30,8 @@ public static class TestWin {
 '@
 [TestWin]::Register()
 $ws = @(); for ($i = 0; $i -lt ${n}; $i++) { $ws += [TestWin]::CreateWindowExW(0, '${CLS}', '${TITLE}', ${min ? '0x20000000' : '0'}, ${x} - 200 * $i, ${y}, 200, 200, [IntPtr]::Zero, [IntPtr]::Zero, [IntPtr]::Zero, [IntPtr]::Zero) }
+$own = [TestWin]::CreateWindowExW(0, 'Static', 'owner', 0, 0, 0, 1, 1, [IntPtr]::Zero, [IntPtr]::Zero, [IntPtr]::Zero, [IntPtr]::Zero)
+${more.map(([t, owned], i) => `$ws += [TestWin]::CreateWindowExW(0x080800A0, '${CLS}', '${t}', 2415919104, ${x - 1000 - 250 * i}, ${y}, 200, 200, ${owned ? '$own' : '[IntPtr]::Zero'}, [IntPtr]::Zero, [IntPtr]::Zero, [IntPtr]::Zero)`).join('\n')}
 [Console]::Out.WriteLine("hwnds:" + (($ws | ForEach-Object { [int64]$_ }) -join ',')); [Console]::Out.Flush()
 $end = (Get-Date).AddSeconds(${wait}); while ((Get-Date) -lt $end) { Start-Sleep -Milliseconds 200 }
 foreach ($w in $ws) { $r = New-Object TestWin+RECT; [void][TestWin]::GetWindowRect($w, [ref]$r); [Console]::Out.WriteLine("win:$([int64]$w):$([TestWin]::IsIconic($w)):$($r.L),$($r.T)") }

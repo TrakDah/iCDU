@@ -93,6 +93,7 @@ export const A380_CSS = `
   #tapdot { position:absolute; width:34px; height:34px; margin:-17px 0 0 -17px; border:3px solid #f4e64a; border-radius:50%; pointer-events:none; opacity:0; transition:opacity .35s; }
   #tapdot.on { opacity:1; transition:none; }
   @media (orientation:portrait) and (max-width:599px) {
+    #cdu.kb-a380 #prodbar { gap:3px; }
     #cdu.kb-a380 #keys { flex-basis:33svh; ${gridCss(A380_KEYS.phone)} }
     #cdu.kb-a380 #keys button { margin:0 1px; }
   }

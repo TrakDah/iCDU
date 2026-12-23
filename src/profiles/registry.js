@@ -42,7 +42,7 @@ export const POPOUTS = {
   // Only windows owned by another window (the sim's main window) in the simulator's own process.
   'msfs-wasm-instrument': { className: 'AceApp', title: 'WASMINSTRUMENT', owned: true, processes: ['FlightSimulator2024', 'FlightSimulator'] },
   // The A380X's MFD has a title of its own, so the title and the process are enough. The image is needed in full size.
-  'fbw-a380x-mfd': { className: 'AceApp', title: 'A380X_MFD', owned: false, processes: ['FlightSimulator2024', 'FlightSimulator'], videoWidth: 1646 },
+  'fbw-a380x-mfd': { className: 'AceApp', title: 'A380X_MFD', owned: true, processes: ['FlightSimulator2024', 'FlightSimulator'], videoWidth: 1646 },
 };
 
 export const SCHEMA_MAJOR = 1;
