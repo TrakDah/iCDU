@@ -204,9 +204,13 @@ export function runPowerShellSync(script, spawn = spawnSync) {
  * 4 = several windows with the title (nothing moved), 2 = it failed (PowerShell did not start, timed out or failed,
  * Windows refused the move, or an unexpected answer). Never chooses between several windows. */
 export function restoreWindowCli(run = runPowerShellSync) {
-  let out;
-  try { out = run(restoreScript({ title: 'WASMINSTRUMENT' })); } catch { return 2; }
-  return { restored: 0, none: 3, ambiguous: 4 }[String(out ?? '').trim()] ?? 2;
+  // The A380X's MFD has another title; it is only looked for when there is no MCDU window.
+  for (const title of ['WASMINSTRUMENT', 'A380X_MFD']) {
+    let out;
+    try { out = String(run(restoreScript({ title })) ?? '').trim(); } catch { return 2; }
+    if (out !== 'none') return { restored: 0, ambiguous: 4 }[out] ?? 2;
+  }
+  return 3;
 }
 
 /** Parses a line from the script. */

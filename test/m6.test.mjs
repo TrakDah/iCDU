@@ -121,7 +121,7 @@ test('Security: fuzzed profile files never crash the loader and never load block
   assert.equal(store.entries.filter((e) => e.id === 'a310-ini').length, 1);
   assert.equal(store.entries.find((e) => e.id === 'a310-ini').source, 'official');
   assert.equal(store.select(A310).id, 'a310-ini', 'priority cannot take over an official profile');
-  assert.equal(store.entries.filter((e) => e.source === 'official').length, 10);
+  assert.equal(store.entries.filter((e) => e.source === 'official').length, 11);
   assert.ok(r.errors.length > 0);
   fs.rmSync(user, { recursive: true, force: true });
 });

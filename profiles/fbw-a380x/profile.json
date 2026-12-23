@@ -1,0 +1,28 @@
+{
+  "schema": "icdu-profile/1",
+  "id": "fbw-a380x",
+  "name": "FlyByWire A380X",
+  "version": "1.0.0",
+  "author": "iCDU",
+  "match": {
+    "simObject": [
+      "FlyByWire_A380_842"
+    ],
+    "titleWords": [
+      "FlyByWire A380X"
+    ]
+  },
+  "layout": "a380-mfd",
+  "screen": {
+    "source": "video",
+    "popout": "fbw-a380x-mfd",
+    "popoutSize": {
+      "w": 1646,
+      "h": 1024
+    }
+  },
+  "controls": {
+    "transport": "integration",
+    "integrationKeys": "fbw-a380x-mfd"
+  }
+}

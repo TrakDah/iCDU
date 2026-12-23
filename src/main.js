@@ -67,7 +67,7 @@ const profiles = createProfileStore({ officialDir: baseDir, userDir: path.join(b
 const keeper = new WindowKeeper({ log, onChange: (win) => video.setSize(win),
   onHandle: (hwnd) => video.setWindow(hwnd ? `hwnd:${hwnd}` : null), onResized: () => video.resized() });
 // The profile is chosen again when the identity changes (first on the title, then on a stable AircraftLoaded, docs 8.1).
-const active = createProfileSwitch({ profiles, keeper, log });
+const active = createProfileSwitch({ profiles, keeper, log, video });
 const profile = () => active.current;
 const applyProfile = (id) => active.apply(id);
 sim.on('identity', applyProfile);

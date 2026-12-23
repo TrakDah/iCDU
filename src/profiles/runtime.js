@@ -23,6 +23,7 @@ export function toRuntime(entry, profile = entry.profile) {
     window: s.source === 'video' ? POPOUTS[s.popout]?.title ?? null : null,
     popout: s.source === 'video' ? POPOUTS[s.popout] ?? null : null,
     popoutSize: s.popoutSize, lskLines: s.lskLines,
+    touch: !!LAYOUTS[p.layout]?.touch,   // the screen itself is tapped (POST /api/tap)
     boxes: !!INTEGRATIONS[s.integration]?.boxes,
     pressMs: p.controls?.pressMs,
     fingerprint: fingerprint(p),

@@ -5,7 +5,7 @@
 /**
  * @param {{ profiles: { select: (id: any) => any }, keeper: { watch: (title: string|null, size?: any, popout?: any) => void }, log: any }} o
  */
-export function createProfileSwitch({ profiles, keeper, log }) {
+export function createProfileSwitch({ profiles, keeper, log, video = null }) {
   let current, identity = null;
   return {
     get current() { return current; },
@@ -16,6 +16,7 @@ export function createProfileSwitch({ profiles, keeper, log }) {
       const p = profiles.select(id);
       // The watch is always brought in line with the profile, also when the profile is unchanged: WindowKeeper.watch does
       // nothing when it already watches that title, and starts it again if it was stopped (GH3 review, point 2).
+      video?.configure({ width: p?.popout?.videoWidth, followSize: !!p?.touch });
       keeper.watch(p?.screen === 'video' ? p.window : null, p?.popoutSize, p?.popout);
       if (p?.id === current?.id && p?.fingerprint === current?.fingerprint) { current = p; return; }
       const before = current;

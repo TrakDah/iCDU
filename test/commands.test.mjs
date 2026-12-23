@@ -17,9 +17,12 @@ const OLD = Object.fromEntries(PROFILES.map((p) => [p.id, p]));
 const EXTRA = ['', 'XYZ', 'NAVRAD', 'ATC', 'MENU', 'ALTN', 'ENTER', 'DEL', 'N1LIMIT', 'OVFY', 'L7', 'R0', 'INS_1_DISPLAY_3', 'INS_1_DISPLAY_9',
   'INS_1_AUTO_2', 'INS_1_AUTO_3', 'INS_1_WPT_0', 'PAD_INS_1_KEY_1', 'INS_1_KEY_HOLD', 'PAD_PMS_CPT_CLR', 'L1', 'R1', 'clr', 'a'];
 
+// Aircraft added after the reference (M0); each has a test file of its own.
+const ADDED_SINCE_M0 = ['fbw-a380x'];
+
 test('Every current aircraft is a valid, verified official profile', () => {
   assert.deepEqual(store.errors, []);
-  assert.deepEqual(Object.keys(NEW).sort(), Object.keys(OLD).sort());
+  assert.deepEqual(Object.keys(NEW).sort(), [...Object.keys(OLD), ...ADDED_SINCE_M0].sort());
   for (const e of store.entries) assert.equal(e.source, 'official', e.id);
   for (const [id, p] of Object.entries(NEW)) assert.deepEqual(validateFull(p), [], id);
 });
@@ -29,6 +32,7 @@ const CHANGED_SINCE_M0 = { 'b787-wt': ['CLR'] };
 
 test('Equivalence: the new engine sends exactly what aircraft.js sends, for every key (short and long press)', () => {
   for (const [id, p] of Object.entries(NEW)) {
+    if (ADDED_SINCE_M0.includes(id)) continue;
     const keys = [...LAYOUTS[p.layout].keys, ...EXTRA];
     // Keys outside the layout cannot be sent by the page (except the TriStar panel's own); there only the layout's are compared.
     const compare = id === 'l1011-ini' ? keys : [...LAYOUTS[p.layout].keys];

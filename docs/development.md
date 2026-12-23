@@ -23,6 +23,7 @@ The browser sends keys to the local Node server. Depending on the profile, the s
 | `b747-wt` | Renderer integration in `msfsdeck_cdu_export.js` |
 | `b787-wt` | MFD reader and selected on-screen keys in `msfscdu_787.js` |
 | `fbw-a32nx` | MCDU reader and button events in `msfscdu_fbw.js` |
+| `fbw-a380x` | Experimental. MFD pop-out, taps and KCCU keys in `msfscdu_a380.js`, see [A380X](a380x.md) |
 | `a310-ini`, `a320-ini`, `a321-ini`, `a330-ini` | MCDU pop-out and L-vars. The last three inherit `.base/ini-airbus`. |
 | `l1011-ini` | Experimental INS and PMS integration in `msfscdu_l1011.js` |
 

@@ -16,8 +16,8 @@ const MEASURED = [
   ['Airbus A320 Neo FlyByWire', 'FlyByWire_A320_NEO', 'ATCCOM.AC_MODEL_A20N.0.text', 'fbw-a32nx'],
   ['Airbus A320neo FlyByWire', 'FlyByWire_A320_NEO', 'ATCCOM.AC_MODEL_A20N.0.text', 'fbw-a32nx'],
   ['A330-300 (GE)', 'microsoft-a330\\presets\\inibuilds\\a330-300 (ge)\\config', '', 'a330-ini'],
-  ['FlyByWire A380X', 'FlyByWire_A380_842', 'ATCCOM.AC_MODEL A380.0.text', undefined],
-  ['Pride A380X', 'FlyByWire_A380_842', 'ATCCOM.AC_MODEL A380.0.text', undefined],
+  ['FlyByWire A380X', 'FlyByWire_A380_842', 'ATCCOM.AC_MODEL A380.0.text', 'fbw-a380x'],
+  ['Pride A380X', 'FlyByWire_A380_842', 'ATCCOM.AC_MODEL A380.0.text', 'fbw-a380x'],
   ['A400M Cargo', 'a400m\\presets\\inibuilds\\a400m_cargo\\config', 'A400M', undefined],
   ['737 Max 8 Passengers', 'asobo_b737max\\presets\\asobo\\b737max8_passengers\\config', 'N738B', 'b737-wt'],
   ['747-8i', 'asobo_b747_8i\\presets\\microsoft\\a_b747_8_passenger\\config', 'ATCCOM.AC_MODEL_B748.0.text', 'b747-wt'],
@@ -69,11 +69,12 @@ test('Identity: rank order simObject+preset > simObject > atcModel > title', () 
 test('Identity: title-only (before AircraftLoaded is stable) picks the same profile as before the migration', () => {
   const titles = ['B787 10 Orbit Livery', '787-10', 'Boeing 787-9 (RR) HorizonSim House', '737 Max 8 BBJ', '737 Max 8 Passengers',
     'A330-300 (GE)', 'L1011-500 Cabin w/ Lounge', 'FlyByWire A320neo F10 Johan Rod Ghost', 'Cessna Citation CJ4', 'A321', 'A310',
-    'A320neo V2', 'A320neo V2 VIP', '747-8i', '747-8F', 'Boeing 747-8i', 'Cessna 172', 'FlyByWire A380X', 'A400M Cargo', ''];
+    'A320neo V2', 'A320neo V2 VIP', '747-8i', '747-8F', 'Boeing 747-8i', 'Cessna 172', 'A400M Cargo', ''];
   for (const t of titles) assert.equal(profileFor(t)?.id, oldProfileFor(t)?.id, t);
+  assert.equal(profileFor('FlyByWire A380X')?.id, 'fbw-a380x');   // added after the migration
 });
 
 test('Identity: all official profiles load without errors', () => {
   assert.deepEqual(store.errors, []);
-  assert.equal(store.entries.length, PROFILES.length);
+  assert.equal(store.entries.length, PROFILES.length + 1)   // + the A380X;
 });

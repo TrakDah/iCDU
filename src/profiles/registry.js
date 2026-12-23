@@ -19,6 +19,9 @@ export const LAYOUTS = {
   'b787-cdu': { keyboard: 'b787', keys: keySet(...BOEING.filter((k) => k !== 'ATC' && k !== 'MENU'), 'ALTN', 'NAVRAD', 'ENTER') },
   'cj4-fmc': { keyboard: 'cj4', keys: keySet('DIR', 'FPLN', 'LEGS', 'DEPARR', 'PERF', 'MFDMENU', 'MFDADV', 'MFDDATA', 'IDX',
     'TUN', 'MSG', 'EXEC', 'PREVPAGE', 'NEXTPAGE', 'SP', 'DIV', 'CLR', 'DOT', 'PLUSMINUS') },
+  // FBW A380X: the MFD is a touch page; the keys are the KCCU's (MAILBOX and ND do nothing in the aircraft yet and are left out).
+  'a380-mfd': { keyboard: 'a380', touch: true, keys: new Set([...LETTERS, 'DIR', 'PERF', 'INIT', 'NAVAID', 'CLRINFO', 'ESC', 'FPLN', 'DEST', 'SECINDEX',
+    'SURV', 'ATCCOM', 'DIV', 'CLR', 'DOT', 'PLUSMINUS', 'SP', 'ENTER']) },
   // TriStar: no CDU; the panel's keys are owned entirely by the ini-l1011 integration, only the knobs are declared in the profile.
   'l1011-pms-ins': { keyboard: 'l1011', keys: new Set(), rotaries: new Set(['INS_1_DISPLAY', 'INS_1_AUTO', 'INS_1_WPT']) },
 };
@@ -30,6 +33,7 @@ export const INTEGRATIONS = {
   'wt-cj4-fmc': { screen: false, keys: true },   // the CJ4's CLR/CLR_LONG as an H event
   'wt-787-mfd': { screen: true, keys: true, boxes: true },   // boxes: the page draws the input fields
   'fbw-mcdu': { screen: true, keys: true },
+  'fbw-a380x-mfd': { screen: false, keys: true },   // KCCU keys and taps, carried out by msfscdu_a380.js
   'ini-l1011': { screen: true, keys: true },
 };
 
@@ -37,6 +41,8 @@ export const INTEGRATIONS = {
 export const POPOUTS = {
   // Only windows owned by another window (the sim's main window) in the simulator's own process.
   'msfs-wasm-instrument': { className: 'AceApp', title: 'WASMINSTRUMENT', owned: true, processes: ['FlightSimulator2024', 'FlightSimulator'] },
+  // The A380X's MFD has a title of its own, so the title and the process are enough. The image is needed in full size.
+  'fbw-a380x-mfd': { className: 'AceApp', title: 'A380X_MFD', owned: false, processes: ['FlightSimulator2024', 'FlightSimulator'], videoWidth: 1646 },
 };
 
 export const SCHEMA_MAJOR = 1;

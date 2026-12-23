@@ -174,7 +174,7 @@ function checkScreen(s, err) {
     const z = s.popoutSize;
     if (!isObj(z) || Object.keys(z).some((k) => k !== 'w' && k !== 'h')) err('screen.popoutSize', 'must be { "w": ..., "h": ... }');
     else {
-      if ('w' in z && !isInt(z.w, 200, 1200)) err('screen.popoutSize.w', 'must be an integer 200-1200');
+      if ('w' in z && !isInt(z.w, 200, 2000)) err('screen.popoutSize.w', 'must be an integer 200-2000');
       if ('h' in z && !isInt(z.h, 150, 1200)) err('screen.popoutSize.h', 'must be an integer 150-1200');
     }
   }

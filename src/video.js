@@ -64,7 +64,11 @@ export class VideoSource {
     this.proc = null; this.windowTitle = null; this.size = null; this.resync = false;
     this.lastFrame = null; this.lastFrameAt = 0;
     this.error = null;
+    this.followSize = false;   // restart on every new window size (touch: a tap must match the image exactly)
   }
+
+  /** The image's width and whether it follows the window's size; from the popout type, set before the window is chosen. */
+  configure({ width = 512, followSize = false } = {}) { this.width = width; this.followSize = followSize; }
 
   /** Which window to capture (null = none). A change restarts ffmpeg. */
   setWindow(title) {
@@ -88,7 +92,7 @@ export class VideoSource {
     const first = !this.size, resync = this.resync;
     this.size = key;
     if (!key) { this.clearFrame(); return; }   // the window is gone
-    if (first || resync) { this.resync = false; this.restart(); }
+    if (first || resync || this.followSize) { this.resync = false; this.restart(); }
   }
 
   /** iCDU itself changed the window's size (Select/Unselect): the next new size restarts ffmpeg. */

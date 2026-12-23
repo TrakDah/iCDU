@@ -2,6 +2,7 @@
 // Remote CDU: the web page the iPad shows (one file, no external resources). See src/cdu-server.js.
 import { TRISTAR_CSS, TRISTAR_HTML, TRISTAR_JS } from './tristar-page.js';
 import { BOEING_CSS, BOEING_HTML, BOEING_JS } from './boeing-page.js';
+import { A380_CSS, A380_JS } from './a380-page.js';
 
 export const CDU_PAGE = `<!DOCTYPE html>
 <html lang="en">
@@ -100,6 +101,7 @@ export const CDU_PAGE = `<!DOCTYPE html>
   button.num { font-size:clamp(16px,3.2svh,32px); font-weight:500; border-radius:50%; aspect-ratio:1; justify-self:center; height:100%; max-width:100%; }
 ${TRISTAR_CSS}
 ${BOEING_CSS}
+${A380_CSS}
 </style>
 </head>
 <body>
@@ -117,6 +119,7 @@ ${TRISTAR_HTML}
 ${BOEING_HTML}
 <script>${TRISTAR_JS}</script>
 <script>${BOEING_JS}</script>
+<script>${A380_JS}</script>
 <script>
 (function () {
   var ROWS = 14, COLS = 24, drawnCols = 24, rowHtml = [];
@@ -233,6 +236,22 @@ ${BOEING_HTML}
       letters(3, ['SP','SP'], ['DIV','/'], ['CLR','CLR DEL'], null);   // CLR: short = CLR, long = DEL
       digits(4);
     },
+    // FlyByWire A380X: the KCCU (page keys and QWERTY); the MFD itself is tapped (src/a380-page.js). 60 columns.
+    a380: function () {
+      keys.style.gridTemplateRows = 'repeat(7,1fr)';
+      [['DIR','DIR'],['PERF','PERF'],['INIT','INIT'],['NAVAID','NAV AID'],['CLRINFO','CLR INFO'],['ESC','ESC'],
+        ['FPLN','F-PLN'],['DEST','DEST'],['SECINDEX','SEC INDEX'],['SURV','SURV'],['ATCCOM','ATC COM']]
+        .forEach(function (k, i) { place(k[0], k[1], 'fn', 1 + Math.floor(i / 6), 1 + 10 * (i % 6), 10); });
+      var fms = document.createElement('button');
+      fms.id = 'fmsbtn'; fms.className = 'fn'; fms.style.gridRow = '2'; fms.style.gridColumn = '51 / span 10';
+      keys.appendChild(fms); window.A380.toggle(fms);
+      ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].forEach(function (row, r) {
+        row.split('').forEach(function (k, i) { place(k, k, 'alpha kccu', 3 + r, [1, 1, 4, 10][r] + 6 * i, 6); });
+      });
+      place('DIV', '/', 'alpha', 6, 1, 9); place('CLR', '⌫', 'alpha', 6, 52, 9);
+      place('DOT', '.', 'alpha', 7, 1, 9); place('PLUSMINUS', '+/−', 'alpha', 7, 10, 9);
+      place('SP', 'SP', 'alpha', 7, 19, 24); place('ENTER', 'ENT', 'alpha', 7, 43, 18);
+    },
     // L-1011 TriStar: no CDU, a dedicated panel (src/tristar-page.js) is shown instead.
     l1011: function () {},
     // No profile for the aircraft: no keys, the screen says INOP.
@@ -266,7 +285,9 @@ ${BOEING_HTML}
   var BOEING = { boeing: 1, b737: 1, b787: 1 };
   function setKeyboard(kind) {
     if (!KEYBOARDS[kind] || kind === keyboard) return;
-    keyboard = kind; keys.innerHTML = ''; KEYBOARDS[kind]();
+    keyboard = kind; keys.innerHTML = ''; keys.style.gridTemplateColumns = kind === 'a380' ? 'repeat(60,1fr)' : ''; KEYBOARDS[kind]();
+    document.getElementById('cdu').classList.toggle('kb-a380', kind === 'a380');
+    window.A380.show(kind === 'a380');
     document.getElementById('cdu').classList.toggle('kb-a310', kind === 'a310');
     document.getElementById('cdu').classList.toggle('inop', kind === 'none');
     // Dedicated panels: TriStar (INS + PMS) and Boeing (the prototype's look, src/boeing-page.js).
@@ -344,6 +365,10 @@ ${BOEING_HTML}
       + '2. Leave that window open (do not minimize it). You can put it on any screen, or hide it with the eye button at the top.\\n'
       + 'iCDU shows the window you popped out last. Tap the window button to keep it (it is sized to the MCDU); the eye button also moves it off your screen.\\n\\n'
       + 'The keys already work. iniBuilds aircraft ignore MCDU keys while the sim is in Active Pause.';
+    if (keyboard === 'a380') videoHelp = 'To show the MFD here:\\n\\n'
+      + '1. In the cockpit, hold Right Alt and click the MFD between the pilots. It opens in its own window.\\n'
+      + '2. Leave that window open (do not minimize it). The eye button at the top moves it off your screen.\\n\\n'
+      + 'Then tap the MFD here as you would in the cockpit. The FMS 1/2 key shows the other side.';
     var msg = !st.sim ? 'Waiting for Microsoft Flight Simulator…'
       : !st.supported ? 'INOP'
       : !st.screen && st.screenType === 'video' ? videoHelp + (st.videoError && !/No such file/.test(st.videoError) ? '\\n\\n(' + st.videoError + ')' : '')
@@ -353,7 +378,9 @@ ${BOEING_HTML}
     // or the instructions. The instructions are only shown when there is no popped-out window.
     var waiting = st.sim && wantVideo && videoWaiting && (st.popout || st.screen);
     if (waiting) msg = videoReconnecting ? 'Reconnecting…' : 'Connecting…';
-    setConn(msg && msg !== 'INOP' ? msg.split('\\n')[0] : 'Connected' + (st.name ? ': ' + st.name : ''));
+    // The image works without the sim package, but taps and keys do not.
+    if (!msg && st.touch === false) setConn('Taps do not reach the MFD: is iCDU\\u2019s package loaded? Restart the sim.');
+    else setConn(msg && msg !== 'INOP' ? msg.split('\\n')[0] : 'Connected' + (st.name ? ': ' + st.name : ''));
     hidden = !!st.hidePopout; locked = !!st.lockPopout;
     setIcon(lockbtn, locked ? 'release' : 'select', locked, locked
       ? 'Release window: give it back its size and follow the next window you pop out'
@@ -376,6 +403,7 @@ ${BOEING_HTML}
   // The values come from the profile (screen.lskLines, adjustable with an override); the A320's are the fallback.
   var lskLines = null;
   function alignLsk() {
+    window.A380.layout();
     var pads = ['', ''];
     // Computed only from the image's box (not the line select keys', which the padding itself changes: that caused a feedback loop where
     // the keys slid downwards step by step). If the image is much lower than the box (the window has the wrong
@@ -511,10 +539,12 @@ ${BOEING_HTML}
   connect();
 
   window.cduSend = function (k) { send(k, false); };
-  function send(key, hold) {
-    fetch('/api/key', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: key, hold: !!hold }) })
+  function send(key, hold) { post('/api/key', { key: key, hold: !!hold, side: keyboard === 'a380' ? window.A380.side : 1 }); }
+  window.cduPost = post;
+  function post(path, body) {
+    fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (!j.ok) setConn('Key not sent: ' + j.error); })
+      .then(function (j) { if (!j.ok) setConn((path === '/api/tap' ? 'Tap' : 'Key') + ' not sent: ' + j.error); })
       .catch(function () { setConn('No connection to iCDU…'); });
   }
 

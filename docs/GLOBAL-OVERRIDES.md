@@ -8,14 +8,14 @@ simulator's own files.
 
 | Path in the VFS | Purpose | Used by iCDU for | Interface description | Verified |
 |---|---|---|---|---|
-| `html_ui/JS/dataStorage.js` | Persistent key/value storage API for instruments (Get/Set/Delete/SearchStoredData) | WT 737 MAX, WT 747-8, WT 787 (787-9, 787-10), CJ4, FBW A32NX | `docs/dataStorage-interface.md` | MSFS 2024 1.9.37, 2026-12-20: tests against the original; EFB, DHC-6 (GNS 430/530), 737 MAX, 747-8, 787-9; data kept over two restarts |
+| `html_ui/JS/dataStorage.js` | Persistent key/value storage API for instruments (Get/Set/Delete/SearchStoredData) | WT 737 MAX, WT 747-8, WT 787 (787-9, 787-10), CJ4, FBW A32NX, FBW A380X | `docs/dataStorage-interface.md` | MSFS 2024 1.9.37, 2026-12-20: tests against the original; EFB, DHC-6 (GNS 430/530), 737 MAX, 747-8, 787-9; data kept over two restarts |
 | `html_ui/Pages/VCockpit/Instruments/NavSystems/Shared/Templates/Highlight/Highlight.js` | The `<glasscockpit-highlight>` element (dim overlay with framed areas) | iniBuilds L-1011 TriStar (its INS/PMS does not load dataStorage.js) | `docs/highlight-interface.md` | MSFS 2024 1.9.37, 2026-12-20: tests and 12 visual cases against the original; loaded in the TriStar and exercised in the live instrument |
 
 Paths starting with `docs/`, `src/` or `tools/` are in the source archive `MSFS-CDU-<version>-source.zip`.
 
 **Compatibility dependencies:** if Asobo changes either original (new functions, renamed globals, other load
 order), other aircraft may break while iCDU is installed. The loaders also depend on the element names of each
-supported aircraft (`wtb38m-cdu`, `wt21-fmc`, `a32nx-mcdu`, `.wt787-mfd-screen`, the `WTB748_CDU` template,
+supported aircraft (`wtb38m-cdu`, `wt21-fmc`, `a32nx-mcdu`, `a380x-mfd`, `.wt787-mfd-screen`, the `WTB748_CDU` template,
 `l1011-ins`).
 
 ## Declaration in `manifest.json`

@@ -32,6 +32,11 @@ const INTEGRATION_KEYS = {
     if (!/^([A-Z0-9]|[LR][1-6]|DIR|PROG|PERF|INIT|DATA|FPLN|RADNAV|FUEL|SEC|ATC|MENU|AIRPORT|PREV|NEXT|UP|DOWN|DOT|PLUSMINUS|DIV|SP|OVFY|CLR)$/.test(k)) return undefined;
     return { click: k === 'CLR' ? { h: 'CLR', holdH: 'CLR_Held' } : { h: names[k] ?? k } };
   },
+  // The KCCU's names in H:A32NX_KCCU_<L|R>_<key> (FBW's MFD.tsx and InputField.tsx); the side comes from the page.
+  'fbw-a380x-mfd': (k) => {
+    const names = { CLR: 'BACKSPACE', DIV: 'SLASH', ENTER: 'ENT', EXEC: 'ENT' };
+    return /^([A-Z0-9]|DIR|PERF|INIT|NAVAID|CLRINFO|ESC|FPLN|DEST|SECINDEX|SURV|ATCCOM|DOT|PLUSMINUS|SP|CLR|DIV|ENTER|EXEC)$/.test(k) ? { click: { h: names[k] ?? k } } : undefined;
+  },
   'ini-l1011': (k) => {
     const m = /^L([1-6])$/.exec(k);
     if (m) return { click: { h: `PAD_PMS_CPT_LSK_${m[1]}` } };

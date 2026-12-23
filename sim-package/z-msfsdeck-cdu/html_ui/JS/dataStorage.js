@@ -36,7 +36,7 @@ if (typeof checkAutoload === "function") checkAutoload();
 // --- MSFS-CDU -------------------------------------------------------------------------------------------
 // The WT 737 MAX CDU html lives in a streamed package that wins over Community (tested 2026-12-19), so we cannot
 // replace wtb38m_cdu.html. The CDU does, however, load this shared file (fs-base): above is our own
-// implementation of the file's interface; below, our script is loaded in instruments that show a 737 CDU, CJ4 FMC, FBW A32NX MCDU or
+// implementation of the file's interface; below, our script is loaded in instruments that show a 737 CDU, CJ4 FMC, FBW A32NX MCDU, FBW A380X MFD or
 // the WT 787 MFD (checked for 60 s). The 747-8 CDU also loads the file, before CDU.js: the hook for
 // B748Cdu is then registered at once (the component is created shortly after) and msfsdeck_cdu_export.js takes over the queue. So neither a
 // custom wtb748_cdu.html nor Highlight.js is needed for the 787 (sprint 01, IC-02: fewer Asobo/WT files).
@@ -66,6 +66,11 @@ if (typeof checkAutoload === "function") checkAutoload();
     if (document.querySelector('.wt787-mfd-screen')) {
       clearInterval(t);
       if (!(window.__msfscdu787 >= 4)) load('msfscdu_787.js');
+      return;
+    }
+    if (document.querySelector('a380x-mfd')) {
+      clearInterval(t);
+      if (!(window.__msfscdua380 >= 1)) load('msfscdu_a380.js');
       return;
     }
     if (!document.querySelector('wtb38m-cdu, wt21-fmc, a32nx-mcdu') || window.__msfscdu737 >= 4 || window.__msfscdufbw >= 2) return;

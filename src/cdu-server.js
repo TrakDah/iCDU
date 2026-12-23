@@ -3,6 +3,7 @@
 //   GET  /             the CDU page (src/cdu-page.js)
 //   GET  /events       Server-Sent Events: which page the server has (an older one reloads), the screen and status
 //   POST /api/key      { key: 'A' | 'L1' | 'EXEC' | ..., hold?: true } -> the aircraft's CDU key
+//   POST /api/tap      { x, y } (0..1 of the instrument's page): a tap on the screen of an aircraft with a touch screen (A380X)
 //   POST /api/screen   from the sim package (127.0.0.1 only): the CDU screen's text
 //   POST /api/sync     from sim package v3 (787, 127.0.0.1 only): { side, screen|null } in, buttons to click out
 //   GET  /api/cmd      older sim packages (v1-2, long-poll): buttons to click on the screen
@@ -44,6 +45,7 @@ export function startCduServer({ sim, log, profile, profiles = null, video, popo
   const clients = new Set();      // open SSE responses
   let busyUntil = 0;              // the key queue: the next press starts no earlier than this (ms, Date.now)
   let lastScreenAt = 0;
+  let lastTouchAt = 0;            // the A380X's script asked for taps and keys
   // Clicks on screen buttons (the 787's LSK/page keys) that the sim package fetches: side -> queue, side -> waiting long-poll.
   const cmds = new Map(), waiting = new Map();
   // Several MFDs can show the same CDU and ask at the same time: the first one waiting gets the commands.
@@ -92,6 +94,7 @@ export function startCduServer({ sim, log, profile, profiles = null, video, popo
       screenType,
       screen: screenType === 'video' ? !!video?.live : Date.now() - lastScreenAt < 5000,
       videoError: screenType === 'video' ? (video?.error ?? null) : null,
+      touch: p?.touch ? Date.now() - lastTouchAt < 5000 : null,   // is the script that carries out taps and keys there?
       popout: screenType === 'video' && !!popout?.hwnd,   // a popped-out window is being followed: Hide/Reveal can be pressed
       hidePopout: !!popout?.hide,
       lockPopout: !!popout?.locked,
@@ -103,11 +106,26 @@ export function startCduServer({ sim, log, profile, profiles = null, video, popo
     for (const res of clients) res.write(msg);
   };
 
-  function enqueueKey(key, hold) {
+  /** To the A380X's script: a tap or a KCCU key. Nothing is kept for a script that is not there. */
+  function enqueueTouch(cmd) {
+    if (Date.now() - lastTouchAt > 5000) return 'the MFD does not answer; restart the sim if iCDU was just installed';
+    const list = cmds.get(1) ?? [];
+    if (list.length >= 10) return 'busy';
+    list.push(cmd); cmds.set(1, list); lastKeyAt = Date.now();
+    return null;
+  }
+  function enqueueTap({ x, y }) {
+    const ok = (v) => typeof v === 'number' && v >= 0 && v < 1;
+    if (!profile()?.touch) return 'this aircraft has no touch screen';
+    return ok(x) && ok(y) ? enqueueTouch({ x, y }) : 'outside the screen';
+  }
+
+  function enqueueKey(key, hold, side = 1) {
     const p = profile();
     if (!p) return 'aircraft not supported';
     lastKey = { key, at: Date.now() }; lastKeyAt = lastKey.at;
     const c = p.control(String(key ?? '').toUpperCase());
+    if (c?.click && p.touch) return enqueueTouch({ h: c.click.h, side: side === 2 ? 2 : 1 });
     if (c?.click) {
       // The button only exists on the aircraft's screen: the sim package clicks it. Side 1 (captain).
       if (Date.now() - lastScreenAt > 5000) return 'no screen from sim';
@@ -179,7 +197,11 @@ export function startCduServer({ sim, log, profile, profiles = null, video, popo
       }
       if (req.method === 'POST' && url.pathname === '/api/key') {
         const body = JSON.parse((await readBody(req, 1024)) || '{}');
-        const err = enqueueKey(body.key, !!body.hold);
+        const err = enqueueKey(body.key, !!body.hold, body.side);
+        json(res, err ? 409 : 200, err ? { ok: false, error: err } : { ok: true }); return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/tap') {
+        const err = enqueueTap(JSON.parse((await readBody(req, 1024)) || '{}') ?? {});
         json(res, err ? 409 : 200, err ? { ok: false, error: err } : { ok: true }); return;
       }
       if (req.method === 'POST' && url.pathname === '/api/screen') {
@@ -193,6 +215,12 @@ export function startCduServer({ sim, log, profile, profiles = null, video, popo
         // to click. No open long-polls, so nothing gets stuck behind anything else (Coherent has few connections).
         if (!/^(::ffff:)?127\.|^::1$/.test(String(from))) { res.writeHead(403, cors); res.end(); return; }
         const body = JSON.parse((await readBody(req)) || '{}');
+        if (body.touch) {
+          // The A380X's script (msfscdu_a380.js): no text. Commands from before a pause in its calls are not carried out late.
+          const list = profile()?.touch && Date.now() - lastTouchAt < 5000 ? cmds.get(1) ?? [] : [];
+          cmds.delete(1); lastTouchAt = Date.now();
+          json(res, 200, list); return;
+        }
         const side = Number(body.side) === 2 ? 2 : 1;
         if (body.screen) acceptScreen({ ...body.screen, side });
         else if (screens.has(side)) lastScreenAt = Date.now();
