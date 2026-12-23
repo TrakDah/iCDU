@@ -10,6 +10,7 @@ import { officialManifest } from './manifest.js';
 import { makeIdentity, selectProfile, matchRank } from './identity.js';
 import { controlFor, pressSeq, evaluateCommands, fingerprint, commandsOf } from './commands.js';
 import { emptySelection, readSelection, writeSelection, identityKey, findAssignment, setAssignment, removeAssignment } from './selection.js';
+import { PMDG } from '../pmdg.js';
 import { LAYOUTS, INTEGRATIONS, POPOUTS } from './registry.js';
 
 /** The app's view of an effective profile (after inheritance and override). */
@@ -24,6 +25,8 @@ export function toRuntime(entry, profile = entry.profile) {
     popout: s.source === 'video' ? POPOUTS[s.popout] ?? null : null,
     popoutSize: s.popoutSize, lskLines: s.lskLines,
     touch: !!LAYOUTS[p.layout]?.touch,   // the screen itself is tapped (POST /api/tap)
+    integration: s.source === 'integration' ? s.integration : null,
+    screenHint: PMDG[s.integration]?.hint ?? null,   // what to do when no screen comes (null = the sim package)
     boxes: !!INTEGRATIONS[s.integration]?.boxes,
     pressMs: p.controls?.pressMs,
     fingerprint: fingerprint(p),

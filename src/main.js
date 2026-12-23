@@ -9,6 +9,7 @@ import { startCduServer, CDU_PORT } from './cdu-server.js';
 import { createProfileStore } from './profiles/runtime.js';
 import { VideoSource, resolveFfmpeg } from './video.js';
 import { WindowKeeper, restoreWindowCli } from './window.js';
+import { PmdgScreen } from './pmdg.js';
 import { VERSION } from './version.js';
 import { createProfileSwitch } from './profile-switch.js';
 import { exitWithSim } from './exit-with-sim.js';
@@ -69,7 +70,9 @@ const keeper = new WindowKeeper({ log, onChange: (win) => video.setSize(win),
 // The profile is chosen again when the identity changes (first on the title, then on a stable AircraftLoaded, docs 8.1).
 const active = createProfileSwitch({ profiles, keeper, log, video });
 const profile = () => active.current;
-const applyProfile = (id) => active.apply(id);
+// PMDG's CDU screen comes over SimConnect instead of from the sim package.
+const pmdg = new PmdgScreen({ sim, log, onScreen: (s) => cdu.acceptScreen(s) });
+const applyProfile = (id) => { active.apply(id); pmdg.use(active.current?.integration); };
 sim.on('identity', applyProfile);
 // Changed files in user\profiles or user\overrides: reload and choose again, without a restart (M5).
 profiles.watch(() => applyProfile(active.identity));
@@ -81,7 +84,7 @@ const profileApi = {
   experimental: (on) => { const e = profiles.setExperimental(on); if (!e) applyProfile(active.identity); return e; },
   reload: () => { profiles.reload(); applyProfile(active.identity); return null; },
 };
-sim.on('lost', () => { video.setWindow(null); active.lost(); });
+sim.on('lost', () => { video.setWindow(null); active.lost(); pmdg.use(null); });
 const cdu = startCduServer({ sim, log, profile, profiles: profileApi, video, popout: keeper, port: Number(process.env.MSFS_CDU_PORT) || CDU_PORT });
 
 // Already running (port in use): exit, so that exe.xml + a manual start do not give two.

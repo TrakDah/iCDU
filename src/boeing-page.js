@@ -126,7 +126,8 @@ export const BOEING_JS = String.raw`
   function all(s) { return Array.prototype.slice.call(root.querySelectorAll(s)); }
   var deck = $('#bdeck');
   // The aircraft's keyboard (status.keyboard) -> the prototype's model.
-  var GEOM = { b737: '737', boeing: '747', b787: '787' };
+  var GEOM = { b737: '737', boeing: '747', b787: '787', b737ng: '737NG', b777: '777' };
+  var LOOK = { '737NG': '737', '777': '747' };   // the panel to start with; the user can choose another
   var model = null, layout = null, last = null;
   try { layout = localStorage.getItem('icdu.boeingLayout'); } catch (e) { }
   if (['737', '747', '787'].indexOf(layout) < 0) layout = null;
@@ -157,25 +158,28 @@ export const BOEING_JS = String.raw`
 
   // The keys for the connected aircraft (the same commands src/aircraft.js expects).
   // The layout's geometry with the connected aircraft's commands (the same as src/aircraft.js expects):
-  // 737 ATC/MENU/N1 LIMIT, 747 ATC/MENU/NAV RAD, 787 ALTN/NAV RAD/ENTER (ENTER in the MENU position in the 737/747 layout).
+  // 737 ATC/MENU/N1 LIMIT, 747 ATC/MENU/NAV RAD, 787 ALTN/NAV RAD/ENTER,
+  // PMDG 737 NG CLB/CRZ/DES/MENU/N1 LIMIT/FIX, PMDG 777 ALTN/MENU/NAV RAD (ENTER in the MENU position in the 737/747 layout).
   function build() {
     var dream = layout === '787';
     deck.className = 't' + layout + ' g' + layout;
     all('[data-profile]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.profile === layout)); });
     ['sides', 'commands', 'qwerty', 'numbers', 'repeat'].forEach(function (id) { $('#' + id).innerHTML = ''; });
     for (var i = 1; i <= 6; i++) ['L', 'R'].forEach(function (s) { makeKey('#sides', s + i, '', s === 'R' ? 'right' : 'left', 2 * i + 1, s === 'L' ? 1 : 3); });
-    var fnRows = [['INIT', 'RTE', 'DEPARR', model === '787' ? 'ALTN' : 'ATC', 'VNAV'], ['FIX', 'LEGS', 'HOLD', 'FMCCOMM', 'PROG']];
+    var ng = model === '737NG';
+    var fnRows = ng ? [['INIT', 'RTE', 'CLB', 'CRZ', 'DES'], ['MENU', 'LEGS', 'DEPARR', 'HOLD', 'PROG']] : [['INIT', 'RTE', 'DEPARR', model === '787' || model === '777' ? 'ALTN' : 'ATC', 'VNAV'], ['FIX', 'LEGS', 'HOLD', 'FMCCOMM', 'PROG']];
     function cmd(k, row, col) { makeKey('#commands', k, fn(k), 'fn', row, dream ? col : 1 + 3 * (col - 1), dream ? 1 : 3); }
     fnRows.forEach(function (list, r) { list.forEach(function (k, j) { cmd(k, r + 1, j + 1); }); });
     if (dream) {
       cmd('EXEC', 1, 8); cmd('PREVPAGE', 3, 7); cmd('NEXTPAGE', 3, 8);
       if (model === '787') cmd('NAVRAD', 3, 1);
+      else if (ng) { cmd('N1LIMIT', 3, 1); cmd('FIX', 3, 2); }
       else { cmd('MENU', 3, 1); cmd(model === '737' ? 'N1LIMIT' : 'NAVRAD', 3, 2); }
       ['PREVPAGE', 'NEXTPAGE', 'EXEC'].forEach(function (k) { makeKey('#repeat', k, fn(k), 'fn'); });
     } else {
       cmd('EXEC', 2, 6);
-      cmd(model === '787' ? 'ENTER' : 'MENU', 3, 1);
-      cmd(model === '737' ? 'N1LIMIT' : 'NAVRAD', 3, 2);
+      cmd(ng ? 'N1LIMIT' : model === '787' ? 'ENTER' : 'MENU', 3, 1);
+      cmd(ng ? 'FIX' : model === '737' ? 'N1LIMIT' : 'NAVRAD', 3, 2);
       cmd('PREVPAGE', 4, 1); cmd('NEXTPAGE', 4, 2);
     }
     'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').concat(['SP', 'DEL', 'DIV', 'CLR']).forEach(function (k, i) {
@@ -251,7 +255,7 @@ export const BOEING_JS = String.raw`
       var m = GEOM[kind] || null;
       root.classList.toggle('on', !!m);
       if (!m) return;
-      if (m !== model) { model = m; if (!layout) layout = m; build(); } else fit();
+      if (m !== model) { model = m; if (!layout) layout = LOOK[m] || m; build(); } else fit();
     },
     draw: function (s) { draw(s); },
     status: function (t) { $('#conn2').textContent = t || ''; },

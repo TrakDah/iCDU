@@ -2,6 +2,12 @@
 
 Beta software. Program files are named MSFS-CDU.
 
+## Not yet released
+
+- **PMDG 737 and 777 (experimental):** the captain's CDU as text, with all keys. Written without the aircraft and only
+  tested against pretend data. It needs a setting in PMDG's options file, see `docs/pmdg.md`.
+- **Profiles:** a `simObject` may end with `*` to match every folder that starts like that.
+
 ## 1.0.0-beta.4 (2026-12-22)
 
 - **The page updates itself:** after an update of iCDU, a page or Home Screen icon that is still open loads the new version when

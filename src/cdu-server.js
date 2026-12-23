@@ -92,6 +92,7 @@ export function startCduServer({ sim, log, profile, profiles = null, video, popo
       lskLines: p?.lskLines ?? null,
       profile: p ? { source: p.source, status: p.status, override: !!p.override } : null,
       screenType,
+      screenHint: p?.screenHint ?? null,
       screen: screenType === 'video' ? !!video?.live : Date.now() - lastScreenAt < 5000,
       videoError: screenType === 'video' ? (video?.error ?? null) : null,
       touch: p?.touch ? Date.now() - lastTouchAt < 5000 : null,   // is the script that carries out taps and keys there?
@@ -298,5 +299,5 @@ export function startCduServer({ sim, log, profile, profiles = null, video, popo
   }, 2000);
   if (tick) tick.unref?.();
 
-  return { server, enqueueKey, screens, close: () => { if (tick) clearInterval(tick); server.close?.(); } };
+  return { server, enqueueKey, screens, acceptScreen, close: () => { if (tick) clearInterval(tick); server.close?.(); } };
 }

@@ -9,6 +9,7 @@ const ID = /^[a-z0-9][a-z0-9-]{1,39}$/;
 const SEMVER = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
 const TEXT = /^[\p{L}\p{N} .,:'()/+&#-]*$/u;                // display text: no angle brackets, quotes or control characters
 const IDENT_VALUE = /^[\p{L}\p{N} _.()/+-]{1,64}$/u;        // simObject, ATC values, title words
+const SIM_OBJECT = /^[\p{L}\p{N} _.()/+-]{4,63}\*$/u;           // or the start of the name, at least 4 characters, and *
 const NAMESPACE = /^[A-Z0-9_]{2,32}$/;
 export const LVAR = /^L:[A-Za-z0-9_]{1,64}$/;
 export const INPUT = /^[A-Z0-9_]{1,64}$/;
@@ -142,7 +143,7 @@ function checkMatch(m, err) {
   for (const k of MATCH.filter((x) => x !== 'priority' && x !== 'preset')) {
     if (!(k in m)) continue;
     const a = m[k];
-    if (!Array.isArray(a) || a.length > LIMITS.listItems || !a.every((x) => typeof x === 'string' && IDENT_VALUE.test(x))) {
+    if (!Array.isArray(a) || a.length > LIMITS.listItems || !a.every((x) => typeof x === 'string' && (IDENT_VALUE.test(x) || (k === 'simObject' && SIM_OBJECT.test(x))))) {
       err(`match.${k}`, `must be a list of at most ${LIMITS.listItems} strings (1-64 characters, no special characters)`);
     }
   }

@@ -17,6 +17,9 @@ export const LAYOUTS = {
   'boeing-cdu': { keyboard: 'boeing', keys: keySet(...BOEING, 'NAVRAD') },
   'b737-cdu': { keyboard: 'b737', keys: keySet(...BOEING, 'N1LIMIT') },
   'b787-cdu': { keyboard: 'b787', keys: keySet(...BOEING.filter((k) => k !== 'ATC' && k !== 'MENU'), 'ALTN', 'NAVRAD', 'ENTER') },
+  // PMDG: the 737 NG has CLB, CRZ and DES where the MAX has VNAV; the 777 has ALTN and FMC COMM, and both MENU and NAV RAD.
+  'b737ng-cdu': { keyboard: 'b737ng', keys: keySet(...BOEING.filter((k) => !['ATC', 'VNAV', 'FMCCOMM'].includes(k)), 'CLB', 'CRZ', 'DES', 'N1LIMIT') },
+  'b777-cdu': { keyboard: 'b777', keys: keySet(...BOEING.filter((k) => k !== 'ATC'), 'ALTN', 'NAVRAD') },
   'cj4-fmc': { keyboard: 'cj4', keys: keySet('DIR', 'FPLN', 'LEGS', 'DEPARR', 'PERF', 'MFDMENU', 'MFDADV', 'MFDDATA', 'IDX',
     'TUN', 'MSG', 'EXEC', 'PREVPAGE', 'NEXTPAGE', 'SP', 'DIV', 'CLR', 'DOT', 'PLUSMINUS') },
   // FBW A380X: the MFD is a touch page; the keys are the KCCU's (MAILBOX and ND do nothing in the aircraft yet and are left out).
@@ -35,6 +38,8 @@ export const INTEGRATIONS = {
   'fbw-mcdu': { screen: true, keys: true },
   'fbw-a380x-mfd': { screen: false, keys: true },   // KCCU keys and taps, carried out by msfscdu_a380.js
   'ini-l1011': { screen: true, keys: true },
+  'pmdg-737': { screen: true, keys: true },       // PMDG's own SimConnect interface, no sim package (src/pmdg.js)
+  'pmdg-777': { screen: true, keys: true },
 };
 
 /** Popout types that may be captured. The core also checks owner and process (M4). */

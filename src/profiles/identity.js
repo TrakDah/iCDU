@@ -5,7 +5,7 @@
 //   preset     <publisher>/<preset> for MSFS 2024 aircraft  e.g. inibuilds/a20n (empty for older packages)
 // Ranking: simObject + preset > simObject > atcModel > titleWords. If a profile declares simObject and the sim
 // has a simObject, only that decides (no fallback on the title), so that e.g. Asobo's and iniBuilds' A320neo are told apart.
-// All comparisons are exact and case-insensitive; title words are matched as whole words (the core's own, escaped regex).
+// All comparisons are exact and case-insensitive, except that a simObject may end with * (the start of the name); title words are matched as whole words (the core's own, escaped regex).
 
 /** { simObject, preset } from AircraftLoaded, e.g. "SimObjects\\Airplanes\\a310-300\\presets\\inibuilds\\a310 passenger\\config\\aircraft.CFG". */
 export function parseAircraftLoaded(p) {
@@ -31,6 +31,8 @@ export function makeIdentity({ aircraftLoaded = '', atcModel = '', title = '' } 
 
 const eq = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** A simObject in a profile: exact, or the start of the name with * last ("PMDG 737*": one folder per variant). */
+const simObjectMatches = (pattern, so) => (pattern.endsWith('*') ? so.toLowerCase().startsWith(pattern.slice(0, -1).toLowerCase()) : eq(pattern, so));
 const hasPhrase = (title, phrase) => new RegExp(`(^|[^\\p{L}\\p{N}])${esc(phrase)}(?=$|[^\\p{L}\\p{N}])`, 'iu').test(title);
 function presetMatches(pattern, preset) {
   const [pub, name] = pattern.split('/');
@@ -47,7 +49,7 @@ export function matchRank(match, id) {
   if ((match.notTitleWords ?? []).some((w) => hasPhrase(t, w))) return null;
   const so = match.simObject ?? [];
   if (so.length && id.simObject) {
-    if (!so.some((x) => eq(x, id.simObject))) return null;
+    if (!so.some((x) => simObjectMatches(x, id.simObject))) return null;
     const pr = match.preset ?? [];
     if (!pr.length) return { rank: RANK.simObject, words: 0 };
     return pr.some((x) => presetMatches(x, id.preset)) ? { rank: RANK.simObjectPreset, words: 0 } : null;

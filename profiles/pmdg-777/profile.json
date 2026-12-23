@@ -1,0 +1,25 @@
+{
+  "schema": "icdu-profile/1",
+  "id": "pmdg-777",
+  "name": "PMDG 777",
+  "version": "0.1.0",
+  "author": "iCDU",
+  "match": {
+    "simObject": [
+      "PMDG 777*"
+    ],
+    "titleWords": [
+      "PMDG 777"
+    ],
+    "priority": 10
+  },
+  "layout": "b777-cdu",
+  "screen": {
+    "source": "integration",
+    "integration": "pmdg-777"
+  },
+  "controls": {
+    "transport": "integration",
+    "integrationKeys": "pmdg-777"
+  }
+}

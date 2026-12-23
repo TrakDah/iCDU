@@ -6,6 +6,7 @@
 // Reconnects automatically every 5 seconds. Based on MSFS-Deck's src/sim.js (the same proven pattern).
 import { EventEmitter } from 'node:events';
 import { open, Protocol, RawBuffer, SimConnectDataType, SimConnectPeriod, SimConnectConstants } from 'node-simconnect';
+import { sendKey } from './pmdg.js';
 
 const DEF_TITLE = 3, REQ_TITLE = 3;
 // The aircraft's identity (Sprint 01B, docs/architecture.md 8.1): AircraftLoaded + ATC MODEL + TITLE.
@@ -203,9 +204,17 @@ export class Sim extends EventEmitter {
     return true;
   }
 
-  /** A sequence [{ input|lvar, value }, { wait: ms }, ...] or a single command. */
+  /** A key on PMDG's CDU, by its event number (src/pmdg.js). value 1 = press, 0 = release. */
+  pmdgKey(number, value) {
+    if (!this.ready) return false;
+    sendKey(this.handle, number, value);
+    return true;
+  }
+
+  /** A sequence [{ input|lvar|pmdg, value }, { wait: ms }, ...] or a single command. */
   send(cmd) {
     if (!cmd || !this.ready) return false;
+    if (!Array.isArray(cmd) && cmd.pmdg) return this.pmdgKey(cmd.pmdg, cmd.value ?? 1);
     if (!Array.isArray(cmd)) return cmd.lvar ? this.setLvar(cmd.lvar, cmd.value ?? 1) : this.input(cmd.input, cmd.value ?? 1);
     let at = 0;
     for (const c of cmd) {

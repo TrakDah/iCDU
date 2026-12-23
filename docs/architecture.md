@@ -41,8 +41,8 @@ The key functions in `aircraft.js` follow a few patterns in practice (prefix + k
 ## 3. Concepts
 
 - **Core**: `MSFS-CDU.exe` with all executable logic: sim connection, key queue, video source, window handling, the pages and the screen readers in the sim package.
-- **Base layout** (`layout`): keyboard and screen shape that the core draws, with fixed key ids: `airbus-mcdu`, `a310-mcdu`, `boeing-cdu`, `b737-cdu`, `b787-cdu`, `cj4-fmc`, `l1011-pms-ins`.
-- **Integration** (`integration`): a named, core-owned component for the screen or keys that cannot be data: `wt-cdu-747`, `wt-fmc` (737/CJ4), `wt-787-mfd`, `fbw-mcdu`, `ini-l1011`. The screen scripts in the sim package are entirely core-owned for now.
+- **Base layout** (`layout`): keyboard and screen shape that the core draws, with fixed key ids: `airbus-mcdu`, `a310-mcdu`, `boeing-cdu`, `b737-cdu`, `b787-cdu`, `b737ng-cdu`, `b777-cdu`, `cj4-fmc`, `l1011-pms-ins`.
+- **Integration** (`integration`): a named, core-owned component for the screen or keys that cannot be data: `wt-cdu-747`, `wt-fmc` (737/CJ4), `wt-787-mfd`, `fbw-mcdu`, `ini-l1011`, `pmdg-737`, `pmdg-777`. The screen scripts in the sim package are entirely core-owned for now.
 - **Popout type** (`popout`): a core-defined kind of popped-out window that may be captured, e.g. `msfs-wasm-instrument`. The profile names a type, never a free window title.
 - **Transport**: how a press reaches the sim: `lvar` (write 1, wait, write 0), `input` (input event with a value) or `integration` (the core's script in the sim).
 - **Base profile**: a shared implementation for several aircraft, in `.base\<name>\profile.json`. Never loaded as an aircraft of its own, only via `extends`.
@@ -365,7 +365,7 @@ The core extracts from AircraftLoaded:
 - `simObject`: the folder after `SimObjects\Airplanes\` (`microsoft-a320neo`, `FlyByWire_A320_NEO`).
 - `preset`: `<publisher>/<preset>` if the path has `presets` (`inibuilds/a20n`), otherwise empty.
 
-`match` has the fields `simObject` (exact names), `preset` (exact `publisher/preset` or `publisher/*`), `atcModel` (the core normalises `ATCCOM.AC_MODEL_A20N.0.text` and `ATCCOM.AC_MODEL A310.0.text` to `A20N`/`A310`) and `titleWords`. All comparisons are case-insensitive and exact.
+`match` has the fields `simObject` (exact names, or the start of a name followed by `*`), `preset` (exact `publisher/preset` or `publisher/*`), `atcModel` (the core normalises `ATCCOM.AC_MODEL_A20N.0.text` and `ATCCOM.AC_MODEL A310.0.text` to `A20N`/`A310`) and `titleWords`. All comparisons are case-insensitive and otherwise exact.
 
 Ranking: **simObject + preset** > **simObject** > **atcModel** > **titleWords**. A profile with `preset` only matches if both simObject and preset agree. Only after that are `priority`, the number of matched words and the id (alphabetically) used.
 

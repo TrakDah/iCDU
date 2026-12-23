@@ -111,7 +111,7 @@ test('A broken profile does not stop the others, and is reported', () => {
   fs.writeFileSync(path.join(user, 'profiles', 'broken', 'profile.json'), '{ "schema": "icdu-profile/1", ');
   store.reload();
   assert.ok(store.entries.find((e) => e.id === 'my-a310'));
-  assert.equal(store.entries.filter((e) => e.source === 'official').length, 11);
+  assert.equal(store.entries.filter((e) => e.source === 'official').length, 13);
   assert.ok(store.overview(A310).errors.some((e) => /broken/.test(e.file)));
 });
 

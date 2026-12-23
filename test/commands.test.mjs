@@ -18,7 +18,7 @@ const EXTRA = ['', 'XYZ', 'NAVRAD', 'ATC', 'MENU', 'ALTN', 'ENTER', 'DEL', 'N1LI
   'INS_1_AUTO_2', 'INS_1_AUTO_3', 'INS_1_WPT_0', 'PAD_INS_1_KEY_1', 'INS_1_KEY_HOLD', 'PAD_PMS_CPT_CLR', 'L1', 'R1', 'clr', 'a'];
 
 // Aircraft added after the reference (M0); each has a test file of its own.
-const ADDED_SINCE_M0 = ['fbw-a380x'];
+const ADDED_SINCE_M0 = ['fbw-a380x', 'pmdg-737', 'pmdg-777'];
 
 test('Every current aircraft is a valid, verified official profile', () => {
   assert.deepEqual(store.errors, []);

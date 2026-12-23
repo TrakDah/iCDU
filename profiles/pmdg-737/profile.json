@@ -1,0 +1,25 @@
+{
+  "schema": "icdu-profile/1",
+  "id": "pmdg-737",
+  "name": "PMDG 737",
+  "version": "0.1.0",
+  "author": "iCDU",
+  "match": {
+    "simObject": [
+      "PMDG 737*"
+    ],
+    "titleWords": [
+      "PMDG 737"
+    ],
+    "priority": 10
+  },
+  "layout": "b737ng-cdu",
+  "screen": {
+    "source": "integration",
+    "integration": "pmdg-737"
+  },
+  "controls": {
+    "transport": "integration",
+    "integrationKeys": "pmdg-737"
+  }
+}

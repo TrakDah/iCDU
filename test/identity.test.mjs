@@ -76,5 +76,5 @@ test('Identity: title-only (before AircraftLoaded is stable) picks the same prof
 
 test('Identity: all official profiles load without errors', () => {
   assert.deepEqual(store.errors, []);
-  assert.equal(store.entries.length, PROFILES.length + 1)   // + the A380X;
+  assert.equal(store.entries.length, PROFILES.length + 3);   // + the A380X and PMDG 737 and 777, added after the reference
 });

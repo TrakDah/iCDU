@@ -24,10 +24,13 @@ supported aircraft works. Each aircraft has a profile; the Profiles page shows w
   iniBuilds A321LR                                video    verified
   iniBuilds A330                                  video    verified
   iniBuilds L-1011 TriStar (INS 1 + captain's PMS) text    experimental
+  PMDG 737 and 777 (needs a setting, see below)   text     experimental, not tried in the sim
 
 "text": the Community package reads the CDU text inside the sim and sends it to iCDU, which draws it.
 "video": the aircraft does not share its MCDU text, so iCDU films the popped-out MCDU window (see below).
 Keys always go straight to the aircraft through SimConnect.
+PMDG: add EnableDataBroadcast=1 and EnableCDUBroadcast.0=1 under [SDK] in 737_Options.ini or 777_Options.ini.
+Full instructions: https://github.com/TrakDah/iCDU/blob/main/docs/pmdg.md
 
 INSTALL
 1. Close the sim.

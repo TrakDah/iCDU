@@ -211,6 +211,9 @@ ${BOEING_HTML}
       var en = btn(keys, 'ENTER', 'ENTER', 'fn enter');
       en.style.gridRow = '5 / span 3'; en.style.gridColumn = '7 / span 2';
     },
+    // PMDG 737 NG and 777: only shown by the Boeing panel (src/boeing-page.js).
+    b737ng: function () {},
+    b777: function () {},
     // The A310 MCDU, as in the aircraft: 1990s style with round keys (CSS kb-a310).
     a310: function () {
       keys.style.gridTemplateRows = 'repeat(8,1fr)';
@@ -279,7 +282,7 @@ ${BOEING_HTML}
       .forEach(function (k, i) { place(k[0], k[1], 'num', first + Math.floor(i / 3), 1 + 2 * (i % 3), 2); });
   }
   var keyboard = '';
-  var BOEING = { boeing: 1, b737: 1, b787: 1 };
+  var BOEING = { boeing: 1, b737: 1, b787: 1, b737ng: 1, b777: 1 };
   function setKeyboard(kind) {
     if (!KEYBOARDS[kind] || kind === keyboard) return;
     keyboard = kind; keys.innerHTML = ''; KEYBOARDS[kind]();
@@ -369,6 +372,7 @@ ${BOEING_HTML}
     var msg = !st.sim ? 'Waiting for Microsoft Flight Simulator…'
       : !st.supported ? 'INOP'
       : !st.screen && st.screenType === 'video' ? videoHelp + (st.videoError && !/No such file/.test(st.videoError) ? '\\n\\n(' + st.videoError + ')' : '')
+      : !st.screen && st.screenHint ? st.screenHint
       : !st.screen ? 'The keys work, but no screen is coming from the sim. Is the z-msfsdeck-cdu package in your Community folder?'
       : '';
     // While reconnecting: a discreet "Reconnecting…" until the first new frame, instead of a broken image icon

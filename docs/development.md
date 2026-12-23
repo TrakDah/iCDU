@@ -25,6 +25,7 @@ The browser sends keys to the local Node server. Depending on the profile, the s
 | `fbw-a32nx` | MCDU reader and button events in `msfscdu_fbw.js` |
 | `fbw-a380x` | Experimental. MFD pop-out, taps and KCCU keys in `msfscdu_a380.js`, see [A380X](a380x.md) |
 | `a310-ini`, `a320-ini`, `a321-ini`, `a330-ini` | MCDU pop-out and L-vars. The last three inherit `.base/ini-airbus`. |
+| `pmdg-737`, `pmdg-777` | Experimental. PMDG's own SimConnect data in `src/pmdg.js`, no simulator package. See [PMDG](pmdg.md). |
 | `l1011-ini` | Experimental INS and PMS integration in `msfscdu_l1011.js` |
 
 The [official profiles](../profiles/) and base profiles have a manifest embedded in the packaged executable. User profiles live separately. See the interface notes for [dataStorage](dataStorage-interface.md) and [Highlight](highlight-interface.md). Related work on the shared script approach includes [MSFS24-WebCDUs](https://github.com/lesoreilly/MSFS24-WebCDUs).

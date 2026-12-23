@@ -2,7 +2,7 @@
 // Sprint 01B M2: the key engine and the semantic check of sim commands
 // (docs/architecture.md, sections 5, 8.5 and 9.1).
 //  controlFor(profile, key)  the web page's key id -> the same command form as src/aircraft.js ({ lvar } | { input } |
-//                            { input, set } | { click }); undefined = the key does nothing.
+//                            { input, set } | { click } | { pmdg }); undefined = the key does nothing.
 //  pressSeq(profile, key, hold)  as aircraft.js: down, wait, up.
 //  commandsOf(profile)       all sim commands the profile can send, per key id (for checks and the fingerprint).
 //  evaluateCommands(profile) the hybrid model: known/unknown namespace, experimental, absolute blocks.
@@ -10,6 +10,7 @@
 // The integrations' keys (H events and clicks) are core code here; a profile can only choose the integration.
 import crypto from 'node:crypto';
 import { LAYOUTS } from './registry.js';
+import { PMDG } from '../pmdg.js';
 import { NAMESPACES, BLOCKED_PREFIXES, WARNING_WORDS } from './namespaces.js';
 
 const LETTER = /^[A-Z0-9]$/;
@@ -42,7 +43,12 @@ const INTEGRATION_KEYS = {
     if (m) return { click: { h: `PAD_PMS_CPT_LSK_${m[1]}` } };
     return /^(PAD_)?(INS_1|PMS_CPT)_[A-Z0-9_]{1,24}$/.test(k) ? { click: { h: k } } : undefined;
   },
+  'pmdg-737': (k) => pmdgKey('pmdg-737', k),
+  'pmdg-777': (k) => pmdgKey('pmdg-777', k),
 };
+function pmdgKey(kind, k) {
+  return Object.hasOwn(PMDG[kind].keys, k) ? { pmdg: PMDG[kind].keys[k] } : undefined;
+}
 
 const wrap = (transport, name) => (transport === 'lvar' ? { lvar: name } : { input: name });
 const fill = (tpl, vars) => tpl.replace(/\{(key|n|side)\}/g, (_, v) => vars[v]);
