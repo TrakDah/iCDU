@@ -25,22 +25,65 @@ export function mfdTap(px, py, place, side, M) {
   return { x: x / M.w, y: y / M.h };
 }
 
+/** The keys as rows of [key, width]; '' is an empty place. A key on two rows in the same place is one tall key. */
+const row = (s, w) => s.split(' ').map((k) => [k, w]);
+const PAD = ['1 2 3', '4 5 6', '7 8 9', 'DOT 0 PLUSMINUS'];
+export const A380_KEYS = {
+  // A tablet held upright: as on the KCCU, with the number pad to the right of the letters. 14 keys wide, 5 rows.
+  upright: [
+    [...row('ESC DIR PERF INIT NAVAID FMS', 11), ...row(PAD[0], 6)],
+    [...row('CLRINFO FPLN DEST SECINDEX SURV ATCCOM', 11), ...row(PAD[1], 6)],
+    [...row('Q W E R T Y U I O P CLR', 6), ...row(PAD[2], 6)],
+    [['', 3], ...row('A S D F G H J K L', 6), ['', 3], ['CLR', 6], ...row(PAD[3], 6)],
+    [...row('DIV Z X C V B N M', 6), ['SP', 18], ['ENTER', 18]],
+  ],
+  // On its side the keys have a tall, narrow place beside the MFD: page keys and number pad above the letters.
+  side: [
+    [...row('DIR PERF INIT', 12), ...row(PAD[0], 10)],
+    [...row('FPLN DEST NAVAID', 12), ...row(PAD[1], 10)],
+    [...row('SECINDEX SURV ATCCOM', 12), ...row(PAD[2], 10)],
+    [...row('ESC CLRINFO FMS', 12), ...row(PAD[3], 10)],
+    row('Q W E R T Y U I O P CLR', 6),
+    [['', 3], ...row('A S D F G H J K L', 6), ['', 3], ['CLR', 6]],
+    [...row('DIV Z X C V B N M', 6), ...row('SP ENTER', 9)],
+  ],
+  // A phone is too narrow for the number pad: one row of digits.
+  phone: [
+    row('ESC DIR PERF INIT NAVAID FMS', 11),
+    row('CLRINFO FPLN DEST SECINDEX SURV ATCCOM', 11),
+    row('1 2 3 4 5 6 7 8 9 0 DOT', 6),
+    row('Q W E R T Y U I O P CLR', 6),
+    [...row('A S D F G H J K L', 6), ['PLUSMINUS', 12]],
+    [...row('DIV Z X C V B N M', 6), ...row('SP ENTER', 9)],
+  ],
+};
+/** Rows -> the CSS grid: one named area per key. */
+export function gridCss(rows) {
+  const areas = rows.map((r) => '"' + r.map(([k, w]) => Array(w).fill(k ? 'k' + k : '.').join(' ')).join(' ') + '"').join(' ');
+  return `grid-template-areas:${areas}; grid-template-columns:repeat(${rows[0].reduce((n, [, w]) => n + w, 0)},minmax(0,1fr)); grid-template-rows:repeat(${rows.length},minmax(0,1fr));`;
+}
+
 export const A380_CSS = `
   #cdu.kb-a380.video #top { display:flex; justify-content:center; width:100%; flex:1 1 0; min-height:0; }
   #cdu.kb-a380 .lsk { display:none; }
   #cdu.kb-a380.video #screen { display:block; aspect-ratio:.75; height:100%; max-width:100%; background:#000; touch-action:none; }
   #cdu.kb-a380 #video { inset:auto; max-width:none; object-fit:fill; border-radius:0; pointer-events:none; }
-  #cdu.kb-a380 #keys { flex:0 0 33svh; column-gap:0; }
-  #cdu.kb-a380 #keys button { margin:0 2px; color:var(--lbl); }
+  #cdu.kb-a380 #keys { flex:0 0 25svh; column-gap:0; row-gap:4px; ${gridCss(A380_KEYS.upright)} }
+  #cdu.kb-a380 #keys button { margin:0 2px; padding:0; min-width:0; color:var(--lbl); }
+  #cdu.kb-a380 #keys button.knum { background:#2b3035; }
   #cdu.kb-a380 #keys button.alpha { font-size:clamp(15px,2.6svh,26px); }
   #fmsbtn b { color:#6d747b; font-weight:600; padding:0 .25em; } #fmsbtn b.on { color:#3fd8f2; }
   #tapdot { position:absolute; width:34px; height:34px; margin:-17px 0 0 -17px; border:3px solid #f4e64a; border-radius:50%; pointer-events:none; opacity:0; transition:opacity .35s; }
   #tapdot.on { opacity:1; transition:none; }
+  @media (orientation:portrait) and (max-width:599px) {
+    #cdu.kb-a380 #keys { flex-basis:33svh; ${gridCss(A380_KEYS.phone)} }
+    #cdu.kb-a380 #keys button { margin:0 1px; }
+  }
   @media (orientation:landscape) {
     #cdu.kb-a380.video { display:grid; max-width:none; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); column-gap:12px; }
     #cdu.kb-a380 #prodbar { grid-column:1 / -1; }
     #cdu.kb-a380.video #top { width:auto; height:100%; }
-    #cdu.kb-a380 #keys { height:100%; }
+    #cdu.kb-a380 #keys { height:100%; ${gridCss(A380_KEYS.side)} }
   }
 `;
 

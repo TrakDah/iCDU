@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { store, profileFor } from './helpers/profiles.mjs';
-import { mfdPlace, mfdTap, MFD, A380_JS } from '../src/a380-page.js';
+import { mfdPlace, mfdTap, MFD, A380_JS, A380_KEYS } from '../src/a380-page.js';
 import { startCduServer } from '../src/cdu-server.js';
 import { VideoSource } from '../src/video.js';
 import { restoreWindowCli } from '../src/window.js';
@@ -45,6 +45,16 @@ test('A380X: a tap hits the same point in the MFD whatever shape the window has'
   const pl = mfdPlace(600, 700, 1646, 1024, 1, MFD);
   assert.equal(mfdTap(1, 350, pl, 1, MFD), null, 'beside the MFD');
   assert.equal(mfdPlace(600, 700, 0, 0, 1, MFD), null, 'no image yet');
+});
+
+test('A380X: every arrangement has all keys once, in rows of equal width', () => {
+  const want = [...LAYOUTS['a380-mfd'].keys, 'FMS'].sort();
+  for (const [name, rows] of Object.entries(A380_KEYS)) {
+    const at = {};   // key -> its places; a tall key must be a rectangle, otherwise the browser drops the whole grid
+    rows.forEach((r, y) => { let x = 0; for (const [k, w] of r) { if (k) (at[k] ??= []).push([y, x, w]); x += w; } assert.equal(x, rows[0].reduce((n, [, w]) => n + w, 0), `${name} row ${y + 1}`); });
+    assert.deepEqual(Object.keys(at).sort(), want, name);
+    for (const [k, p] of Object.entries(at)) p.forEach(([y, x, w], i) => assert.deepEqual([y, x, w], [p[0][0] + i, p[0][1], p[0][2]], `${name} ${k}`));
+  }
 });
 
 test('A380X: the page script is valid', () => { new vm.Script(A380_JS); });

@@ -236,21 +236,18 @@ ${BOEING_HTML}
       letters(3, ['SP','SP'], ['DIV','/'], ['CLR','CLR DEL'], null);   // CLR: short = CLR, long = DEL
       digits(4);
     },
-    // FlyByWire A380X: the KCCU (page keys and QWERTY); the MFD itself is tapped (src/a380-page.js). 60 columns.
+    // FlyByWire A380X: the KCCU (page keys, QWERTY and number pad); the MFD itself is tapped. Where each key goes: src/a380-page.js.
     a380: function () {
-      keys.style.gridTemplateRows = 'repeat(7,1fr)';
-      [['DIR','DIR'],['PERF','PERF'],['INIT','INIT'],['NAVAID','NAV AID'],['CLRINFO','CLR INFO'],['ESC','ESC'],
-        ['FPLN','F-PLN'],['DEST','DEST'],['SECINDEX','SEC INDEX'],['SURV','SURV'],['ATCCOM','ATC COM']]
-        .forEach(function (k, i) { place(k[0], k[1], 'fn', 1 + Math.floor(i / 6), 1 + 10 * (i % 6), 10); });
+      keys.style.gridTemplateRows = '';
+      var add = function (k, label, cls) { var b = place(k, label, cls, 1, 1, 1); b.style.gridRow = b.style.gridColumn = ''; b.style.gridArea = 'k' + k; };
+      [['ESC','ESC'],['DIR','DIR'],['PERF','PERF'],['INIT','INIT'],['NAVAID','NAV AID'],['CLRINFO','CLR INFO'],
+        ['FPLN','F-PLN'],['DEST','DEST'],['SECINDEX','SEC INDEX'],['SURV','SURV'],['ATCCOM','ATC COM']].forEach(function (k) { add(k[0], k[1], 'fn'); });
       var fms = document.createElement('button');
-      fms.id = 'fmsbtn'; fms.className = 'fn'; fms.style.gridRow = '2'; fms.style.gridColumn = '51 / span 10';
+      fms.id = 'fmsbtn'; fms.className = 'fn'; fms.style.gridArea = 'kFMS';
       keys.appendChild(fms); window.A380.toggle(fms);
-      ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].forEach(function (row, r) {
-        row.split('').forEach(function (k, i) { place(k, k, 'alpha kccu', 3 + r, [1, 1, 4, 10][r] + 6 * i, 6); });
-      });
-      place('DIV', '/', 'alpha', 6, 1, 9); place('CLR', '⌫', 'alpha', 6, 52, 9);
-      place('DOT', '.', 'alpha', 7, 1, 9); place('PLUSMINUS', '+/−', 'alpha', 7, 10, 9);
-      place('SP', 'SP', 'alpha', 7, 19, 24); place('ENTER', 'ENT', 'alpha', 7, 43, 18);
+      'QWERTYUIOPASDFGHJKLZXCVBNM'.split('').forEach(function (k) { add(k, k, 'alpha kccu'); });
+      '1234567890'.split('').forEach(function (k) { add(k, k, 'alpha knum'); });
+      [['DIV','/',''],['CLR','⌫',''],['DOT','.',' knum'],['PLUSMINUS','+/−',' knum'],['SP','SP',''],['ENTER','ENT','']].forEach(function (k) { add(k[0], k[1], 'alpha' + k[2]); });
     },
     // L-1011 TriStar: no CDU, a dedicated panel (src/tristar-page.js) is shown instead.
     l1011: function () {},
@@ -285,7 +282,7 @@ ${BOEING_HTML}
   var BOEING = { boeing: 1, b737: 1, b787: 1 };
   function setKeyboard(kind) {
     if (!KEYBOARDS[kind] || kind === keyboard) return;
-    keyboard = kind; keys.innerHTML = ''; keys.style.gridTemplateColumns = kind === 'a380' ? 'repeat(60,1fr)' : ''; KEYBOARDS[kind]();
+    keyboard = kind; keys.innerHTML = ''; KEYBOARDS[kind]();
     document.getElementById('cdu').classList.toggle('kb-a380', kind === 'a380');
     window.A380.show(kind === 'a380');
     document.getElementById('cdu').classList.toggle('kb-a310', kind === 'a310');
