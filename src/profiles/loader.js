@@ -19,7 +19,7 @@ const byName = (a, b) => { const x = a.toLowerCase(), y = b.toLowerCase(); retur
 
 /**
  * manifest: the core's built-in list of shipped files,
- *   { profiles: { <id>: { sha256, status: 'verified'|'experimental' } }, bases: { <name>: { sha256 } } }.
+ *   { profiles: { <id>: { sha256, status: 'verified'|'candidate'|'experimental' } }, bases: { <name>: { sha256 } } }.
  * Returns { profiles: [entry], bases: Map, overrides: Map<id, override>, errors: [{ file, path, message }] }.
  * entry = { id, source: 'official'|'community', status, dir, file, sha256, base, profile, modifiedOfficial? }.
  */
@@ -56,7 +56,7 @@ export function loadProfiles({ officialDir, userDir, manifest = { profiles: {}, 
       let entrySource = source, status = 'community', modifiedOfficial = false;
       if (source === 'official') {
         const m = manifest.profiles?.[json.id];
-        if (m && m.sha256 === hash) status = m.status === 'experimental' ? 'experimental' : 'verified';
+        if (m && m.sha256 === hash) status = ['candidate', 'experimental'].includes(m.status) ? m.status : 'verified';
         else { entrySource = 'community'; modifiedOfficial = true; report(file, { message: `official profile changed or unknown (${json.id ?? name}): treated as a community profile and must be chosen explicitly` }); }
       } else if (officialIds.has(json.id)) {
         report(file, { path: 'id', message: `id ${json.id} is reserved for the official profile; give your profile its own id and choose it on the Profiles page` });

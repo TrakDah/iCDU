@@ -18,7 +18,7 @@ supported aircraft works. Each aircraft has a profile; the Profiles page shows w
   Boeing 787-10 (Working Title), HorizonSim 787-9 text     verified
   Cessna Citation CJ4 (Working Title)             text     verified
   FlyByWire A32NX                                 text     verified
-  FlyByWire A380X (MFD with touch)                video    experimental
+  FlyByWire A380X (MFD with touch)                video    release candidate
   iniBuilds A310                                  video    verified
   iniBuilds A320neo V2 (A20N and VIP presets)     video    verified
   iniBuilds A321LR                                video    verified

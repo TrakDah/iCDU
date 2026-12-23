@@ -4,12 +4,13 @@ Beta software. Program files are named MSFS-CDU.
 
 ## 1.0.0-beta.5 (2026-12-24)
 
-- **FlyByWire A380X (experimental):** the MFD on the iPad, with FMS 1 and FMS 2. Tap directly in the picture, and use the page
+- **FlyByWire A380X (release candidate):** the MFD on the iPad, with FMS 1 and FMS 2. Tap directly in the picture, and use the page
   keys, letters and numbers of the KCCU below it. The MFD has to be popped out; the PC's mouse is not used. Best on a tablet
   held upright. See `docs/a380x.md`.
 - **PMDG 737 and 777 (experimental, not yet tried in the simulator):** the captain's CDU as text, with all keys. Written
   without the aircraft and only tested against pretend data. It needs a setting in PMDG's options file, see `docs/pmdg.md`.
   If you own one, please tell us what works.
+- **Each aircraft has a status of its own:** verified, release candidate or experimental, now shown on the Profiles page.
 - **WINDOW OFF SCREEN** now finds every pop-out of the simulator that is off the screen, also those with a name of their
   own, such as FlyByWire's.
 - **Profiles:** a `simObject` may end with `*` to match every folder that starts like that.

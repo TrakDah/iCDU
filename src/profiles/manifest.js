@@ -8,11 +8,13 @@ import nodeFs from 'node:fs';
 import path from 'node:path';
 import { sha256 } from './loader.js';
 
-/** The status is owned by the core, not by the profile. verified = tested in the sim; experimental = shipped but not fully tested. */
+/** The status is owned by the core, not by the profile. verified = tested in the sim; candidate =
+ * release candidate: works in the sim, a few points left to confirm; experimental = shipped but not fully tested, or not at all. */
 export const OFFICIAL_STATUS = {
   'a320-ini': 'verified', 'a321-ini': 'verified', 'a330-ini': 'verified', 'a310-ini': 'verified',
   'b737-wt': 'verified', 'b747-wt': 'verified', 'b787-wt': 'verified', 'cj4-wt': 'verified', 'fbw-a32nx': 'verified',
-  'l1011-ini': 'experimental', 'fbw-a380x': 'experimental', 'pmdg-737': 'experimental', 'pmdg-777': 'experimental',
+  'fbw-a380x': 'candidate',
+  'l1011-ini': 'experimental', 'pmdg-737': 'experimental', 'pmdg-777': 'experimental',
 };
 
 export function buildManifest(profilesDir, fs = nodeFs) {

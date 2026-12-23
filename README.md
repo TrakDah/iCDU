@@ -42,12 +42,12 @@ On iPad, use **Add to Home Screen** in Safari to put iCDU one tap away.
 | Working Title Boeing 787-10 and HorizonSim 787-9 (Trent) | Text | Verified |
 | Working Title Cessna Citation CJ4 | Text | Verified |
 | FlyByWire A32NX | Text | Verified |
-| FlyByWire A380X · MFD with touch, FMS 1 and 2 | Pop-out | Experimental |
+| FlyByWire A380X · MFD with touch, FMS 1 and 2 | Pop-out | Release candidate |
 | iniBuilds A310, A320neo V2 (A20N and VIP), A321LR and A330 | Pop-out | Verified |
 | iniBuilds L-1011 TriStar · INS 1 and captain’s PMS | Text | Experimental |
 | PMDG 737 and 777 · [needs a setting in PMDG’s options file](docs/pmdg.md) | Text | Experimental, not yet tried in the simulator |
 
-Profile status reflects testing across builds. See the [beta.4 test notes](RELEASE-NOTES.md) for what has been checked on this build.
+Each aircraft has its own status. *Verified*: tested in the simulator. *Release candidate*: works in the simulator, a few points left to confirm. *Experimental*: not fully tested, or not at all. The status reflects testing across builds. See the [beta.4 test notes](RELEASE-NOTES.md) for what has been checked on this build.
 
 ### Text displays
 

@@ -18,7 +18,7 @@ const LOADER = fs.readFileSync(new URL('../sim-package/z-msfsdeck-cdu/html_ui/JS
 test('A380X: recognised by its SimObject in every livery, as video with a touch screen', () => {
   const p = profileFor('Pride A380X', { aircraftLoaded: 'SimObjects\\Airplanes\\FlyByWire_A380_842\\aircraft.CFG' });
   assert.equal(p?.id, 'fbw-a380x');
-  assert.deepEqual([p.screen, p.window, p.touch, p.keyboard, p.status], ['video', 'A380X_MFD', true, 'a380', 'experimental']);
+  assert.deepEqual([p.screen, p.window, p.touch, p.keyboard, p.status], ['video', 'A380X_MFD', true, 'a380', 'candidate']);
   assert.equal(profileFor('FlyByWire A320neo', { aircraftLoaded: 'SimObjects\\Airplanes\\FlyByWire_A320_NEO\\aircraft.CFG' })?.id, 'fbw-a32nx');
   assert.ok(store.entries.filter((e) => e.profile.id !== 'fbw-a380x').every((e) => !LAYOUTS[e.profile.layout].touch));
 });

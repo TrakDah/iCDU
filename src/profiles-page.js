@@ -36,6 +36,8 @@ export const PROFILES_PAGE = `<!DOCTYPE html>
   .b-official { color:#9ee6a6; border-color:#4f9a58; }
   .b-community { color:#9cc8ff; border-color:#4e78ad; }
   .b-experimental, .b-warn { color:#ffcf7a; border-color:#b58a35; }
+  .b-candidate { color:#87eeee; border-color:#4a9a9c; }
+  .b-verified { color:#9ee6a6; border-color:#4f9a58; }
   .b-active { color:#0b0e11; background:#87eeee; border-color:#87eeee; }
   .b-match { color:#d2d7db; border-color:#59636b; }
   .err { color:#ffb4a8; }
@@ -119,7 +121,9 @@ export const PROFILES_PAGE = `<!DOCTYPE html>
     var c = el('div', 'box'), h = el('div');
     h.appendChild(el('b', null, p.name || p.id));
     h.appendChild(badge(p.source === 'official' ? 'official' : 'community', p.source === 'official' ? 'b-official' : 'b-community'));
-    if (p.experimental) h.appendChild(badge('experimental', 'b-experimental'));
+    // Official profiles: how far each aircraft has come (src/profiles/manifest.js). Community: commands iCDU does not know.
+    var level = p.source === 'official' ? { verified: 'verified', candidate: 'release candidate', experimental: 'experimental' }[p.status] : p.experimental ? 'experimental' : '';
+    if (level) h.appendChild(badge(level, 'b-' + (p.source === 'official' ? p.status : 'experimental')));
     if (p.modifiedOfficial) h.appendChild(badge('modified official', 'b-warn'));
     var cur = d.assignment && d.assignment.state === 'active' ? d.assignment.profile : d.automatic;
     if (d.identity && cur === p.id) h.appendChild(badge('in use', 'b-active'));
