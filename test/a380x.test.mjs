@@ -40,10 +40,13 @@ test('A380X: a tap hits the same point in the MFD whatever shape the window has'
   }
   for (const [iw, ih] of [[1646, 1024], [1630, 985], [1456, 985], [900, 1000]]) for (const side of [1, 2]) {
     const pl = mfdPlace(600, 700, iw, ih, side, MFD), t = mfdTap(300, 350, pl, side, MFD);   // the middle of the box = the middle of the side
-    assert.ok(Math.abs(t.x * MFD.w - ((side === 2 ? MFD.fo : 0) + 384)) < 0.01 && Math.abs(t.y - 0.5) < 1e-6, `${iw}x${ih} side ${side}`);
+    assert.ok(Math.abs(t.x * MFD.w - ((side === 2 ? MFD.fo : 0) + 384)) < 0.01 && Math.abs(t.y * MFD.h - (MFD.top + MFD.h) / 2) < 0.01, `${iw}x${ih} side ${side}`);
   }
   const pl = mfdPlace(600, 700, 1646, 1024, 1, MFD);
   assert.equal(mfdTap(1, 350, pl, 1, MFD), null, 'beside the MFD');
+  const full = mfdPlace(768, MFD.h - MFD.top, 1646, 1024, 1, MFD);   // a box of exactly the visible part: from the menu row to the bottom
+  assert.deepEqual([full.top, full.left, full.k], [-MFD.top, 0, 1]);
+  assert.equal(mfdTap(10, -1, full, 1, MFD), null, 'the cut-off row takes no taps');
   assert.equal(mfdPlace(600, 700, 0, 0, 1, MFD), null, 'no image yet');
 });
 

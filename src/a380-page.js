@@ -2,17 +2,18 @@
 // The FlyByWire A380X on the iPad: one side of the MFD (FMS 1 or FMS 2) as a touch screen, with the KCCU's keys below. The rest of
 // the page (bar, video stream, sending keys) is src/cdu-page.js. The popout holds both sides in one image; this crops and maps taps.
 
-/** The MFD instrument's page in CSS pixels: 768 per side with a gap of 110 between them [measured in the sim 2026-12-23]. */
-export const MFD = { w: 1646, h: 1024, side: 768, fo: 878 };
+/** The MFD instrument's page in CSS pixels: 768 per side with a gap of 110 between them [measured in the sim 2026-12-23].
+ * top: the first row (the system selector, FMS 1/2) is cut off to give the rest more room; the FMS 1/2 key shows the side. */
+export const MFD = { w: 1646, h: 1024, side: 768, fo: 878, top: 44 };
 
 /** Where the image goes so that one side fills a box of bw x bh. iw x ih: the video image. MSFS draws the page centred in its window
  * with the proportions kept, so the image may have black borders. Returns the image's place and scale, or null. */
 export function mfdPlace(bw, bh, iw, ih, side, M) {
   if (!(bw > 0 && bh > 0 && iw > 0 && ih > 0)) return null;
   var inImage = Math.min(iw / M.w, ih / M.h);                 // image pixels per page pixel
-  var k = Math.min(bw / M.side, bh / M.h);                    // box pixels per page pixel
+  var k = Math.min(bw / M.side, bh / (M.h - M.top));          // box pixels per page pixel
   var zoom = k / inImage, x0 = side === 2 ? M.fo : 0;
-  var ox = (bw - M.side * k) / 2 - x0 * k, oy = (bh - M.h * k) / 2;   // the page's corner in the box
+  var ox = (bw - M.side * k) / 2 - x0 * k, oy = (bh - (M.h + M.top) * k) / 2;   // the page's corner in the box
   return { k: k, ox: ox, oy: oy, width: iw * zoom, height: ih * zoom,
     left: ox - (iw - M.w * inImage) / 2 * zoom, top: oy - (ih - M.h * inImage) / 2 * zoom };
 }
@@ -21,7 +22,7 @@ export function mfdPlace(bw, bh, iw, ih, side, M) {
 export function mfdTap(px, py, place, side, M) {
   if (!place) return null;
   var x = (px - place.ox) / place.k, y = (py - place.oy) / place.k, x0 = side === 2 ? M.fo : 0;
-  if (x < x0 || x >= x0 + M.side || y < 0 || y >= M.h) return null;
+  if (x < x0 || x >= x0 + M.side || y < M.top || y >= M.h) return null;
   return { x: x / M.w, y: y / M.h };
 }
 
@@ -64,9 +65,12 @@ export function gridCss(rows) {
 }
 
 export const A380_CSS = `
+  #cdu.kb-a380 { gap:6px; padding:env(safe-area-inset-top) 8px max(6px,env(safe-area-inset-bottom)); }
+  #cdu.kb-a380 #prodbar { margin:0 -8px; padding:2px 8px; border-bottom-width:1px; }
+  #cdu.kb-a380 #prodbar button, #cdu.kb-a380 #prodbar .proflink { height:40px; }
   #cdu.kb-a380.video #top { display:flex; justify-content:center; width:100%; flex:1 1 0; min-height:0; }
   #cdu.kb-a380 .lsk { display:none; }
-  #cdu.kb-a380.video #screen { display:block; aspect-ratio:.75; height:100%; max-width:100%; background:#000; touch-action:none; }
+  #cdu.kb-a380.video #screen { display:block; aspect-ratio:${MFD.side} / ${MFD.h - MFD.top}; height:100%; border-radius:0; max-width:100%; background:#000; touch-action:none; }
   #cdu.kb-a380 #video { inset:auto; max-width:none; object-fit:fill; border-radius:0; pointer-events:none; }
   #cdu.kb-a380 #keys { flex:0 0 25svh; column-gap:0; row-gap:4px; ${gridCss(A380_KEYS.upright)} }
   #cdu.kb-a380 #keys button { margin:0 2px; padding:0; min-width:0; color:var(--lbl); }
