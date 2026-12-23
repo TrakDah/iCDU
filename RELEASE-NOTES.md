@@ -2,11 +2,31 @@
 
 Beta software. Program files are named MSFS-CDU.
 
-## Not yet released
+## 1.0.0-beta.5 (2026-12-24)
 
-- **PMDG 737 and 777 (experimental):** the captain's CDU as text, with all keys. Written without the aircraft and only
-  tested against pretend data. It needs a setting in PMDG's options file, see `docs/pmdg.md`.
+- **FlyByWire A380X (experimental):** the MFD on the iPad, with FMS 1 and FMS 2. Tap directly in the picture, and use the page
+  keys, letters and numbers of the KCCU below it. The MFD has to be popped out; the PC's mouse is not used. Best on a tablet
+  held upright. See `docs/a380x.md`.
+- **PMDG 737 and 777 (experimental, not yet tried in the simulator):** the captain's CDU as text, with all keys. Written
+  without the aircraft and only tested against pretend data. It needs a setting in PMDG's options file, see `docs/pmdg.md`.
+  If you own one, please tell us what works.
+- **WINDOW OFF SCREEN** now finds every pop-out of the simulator that is off the screen, also those with a name of their
+  own, such as FlyByWire's.
 - **Profiles:** a `simObject` may end with `*` to match every folder that starts like that.
+
+Restart MSFS after installing: the Community package has a new file for the A380X.
+
+What was checked for this version:
+
+- Automated tests, and installer tests in simulated Windows profiles.
+- In the simulator, with builds from the day before and without the PMDG part: the A380X with its picture, FMS 1 and FMS 2
+  and Hide on computer; an off-screen pop-out brought back with the amber button; changing from the A380X to the A400M (INOP),
+  the A32NX and the A310 in one session, with screen and keys on the A32NX.
+- **Not yet confirmed on the A380X:** every key, and typing with ENT, above all on FMS 2; choosing in the system
+  menu in the bar; changing to another aircraft and back to the A380X; that the PC's keyboard works as usual after typing in a
+  field.
+- **Not yet tried:** this exact version in the simulator; PMDG in any form; the A320neo V2, A321LR, A330 and L-1011 with this
+  version or beta.4. The aircraft marked "verified" in `README.txt` were verified with earlier versions.
 
 ## 1.0.0-beta.4 (2026-12-22)
 
