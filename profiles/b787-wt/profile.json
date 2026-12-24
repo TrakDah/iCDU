@@ -7,7 +7,8 @@
   "match": {
     "simObject": [
       "Asobo_B787_10",
-      "HorizonSim_B787_9_TRENT"
+      "HorizonSim_B787_9_TRENT",
+      "HorizonSim_B787_9_GENX"
     ],
     "titleWords": [
       "787",

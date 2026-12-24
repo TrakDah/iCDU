@@ -342,7 +342,8 @@ The profile's `match` has fields for each signal, always **exact, case-insensiti
 | A400M Cargo | `a400m` | `inibuilds/a400m_cargo` | `A400M` |
 | 737 Max 8 Passengers | `asobo_b737max` | `asobo/b737max8_passengers` | `N738B` |
 | 747-8i | `asobo_b747_8i` | `microsoft/a_b747_8_passenger` | `ATCCOM.AC_MODEL_B748.0.text` |
-| 787-9 HorizonSim | `HorizonSim_B787_9_TRENT` | – | `B789` |
+| 787-9 HorizonSim (RR) | `HorizonSim_B787_9_TRENT` | – | `B789` |
+| 787-9 HorizonSim (GE) | `HorizonSim_B787_9_GENX` | – | `B789` |
 | Citation CJ4 | `asobo_cj4` | `asobo/cj4` | `ATCCOM.AC_MODEL_C25C.0.text` |
 | A321 | `microsoft-a321` | `inibuilds/a21n` | `ATCCOM.AC_MODEL_A20N.0.text` |
 | B787 10 Orbit Livery | `Asobo_B787_10` | – | `ATCCOM.AC_MODEL_B78X.0.text` |
@@ -369,7 +370,7 @@ The core extracts from AircraftLoaded:
 
 Ranking: **simObject + preset** > **simObject** > **atcModel** > **titleWords**. A profile with `preset` only matches if both simObject and preset agree. Only after that are `priority`, the number of matched words and the id (alphabetically) used.
 
-Examples: A320neo V2 `simObject: ["microsoft-a320neo"], preset: ["inibuilds/*"]`; FBW A32NX `simObject: ["FlyByWire_A320_NEO"]`; A310 `simObject: ["a310-300"], preset: ["inibuilds/*"]`; 747 `simObject: ["asobo_b747_8i"]`; HorizonSim 787-9 `simObject: ["HorizonSim_B787_9_TRENT"]`. `titleWords` is kept as a fallback (e.g. for aircraft loaded without AircraftLoaded).
+Examples: A320neo V2 `simObject: ["microsoft-a320neo"], preset: ["inibuilds/*"]`; FBW A32NX `simObject: ["FlyByWire_A320_NEO"]`; A310 `simObject: ["a310-300"], preset: ["inibuilds/*"]`; 747 `simObject: ["asobo_b747_8i"]`; HorizonSim 787-9 `simObject: ["HorizonSim_B787_9_TRENT", "HorizonSim_B787_9_GENX"]`. `titleWords` is kept as a fallback (e.g. for aircraft loaded without AircraftLoaded).
 
 Stability: the identity counts as settled when three reads in a row (one per second) agree, and it is checked again after 15 and 30 s and on every TITLE change. If the profile changes after the identity has settled, it is logged.
 

@@ -13,6 +13,7 @@ Beta software. Program files are named MSFS-CDU.
 - **Each aircraft has a status of its own:** verified, release candidate or experimental, now shown on the Profiles page.
 - **WINDOW OFF SCREEN** now finds every pop-out of the simulator that is off the screen, also those with a name of their
   own, such as FlyByWire's.
+- **HorizonSim 787-9 with GE engines** is now recognised, like the Trent version. Before, it showed INOP.
 - **Profiles:** a `simObject` may end with `*` to match every folder that starts like that.
 
 Restart MSFS after installing: the Community package has a new file for the A380X.
@@ -26,7 +27,7 @@ What was checked for this version:
 - **Not yet confirmed on the A380X:** every key, and typing with ENT, above all on FMS 2; choosing in the system
   menu in the bar; changing to another aircraft and back to the A380X; that the PC's keyboard works as usual after typing in a
   field.
-- **Not yet tried:** this exact version in the simulator; PMDG in any form; the A320neo V2, A321LR, A330 and L-1011 with this
+- **Not yet tried:** this exact version in the simulator; the 787-9 with GE engines (it uses the same profile as the Trent version); PMDG in any form; the A320neo V2, A321LR, A330 and L-1011 with this
   version or beta.4. The aircraft marked "verified" in `README.txt` were verified with earlier versions.
 
 ## 1.0.0-beta.4 (2026-12-22)

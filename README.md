@@ -39,7 +39,7 @@ On iPad, use **Add to Home Screen** in Safari to put iCDU one tap away.
 | Aircraft | Display | Profile status |
 |---|---|---|
 | Working Title Boeing 737 MAX and 747-8 | Text | Verified |
-| Working Title Boeing 787-10 and HorizonSim 787-9 (Trent) | Text | Verified |
+| Working Title Boeing 787-10 and HorizonSim 787-9 (Trent and GE) | Text | Verified |
 | Working Title Cessna Citation CJ4 | Text | Verified |
 | FlyByWire A32NX | Text | Verified |
 | FlyByWire A380X · MFD with touch, FMS 1 and 2 | Pop-out | Release candidate |

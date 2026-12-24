@@ -22,6 +22,7 @@ const MEASURED = [
   ['737 Max 8 Passengers', 'asobo_b737max\\presets\\asobo\\b737max8_passengers\\config', 'N738B', 'b737-wt'],
   ['747-8i', 'asobo_b747_8i\\presets\\microsoft\\a_b747_8_passenger\\config', 'ATCCOM.AC_MODEL_B748.0.text', 'b747-wt'],
   ['Boeing 787-9 (RR) HorizonSim House', 'HorizonSim_B787_9_TRENT', 'B789', 'b787-wt'],
+  ['Boeing 787-9 (GE) HorizonSim House', 'HorizonSim_B787_9_GENX', 'B789', 'b787-wt'],
   ['Cessna Citation CJ4', 'asobo_cj4\\presets\\asobo\\cj4\\config', 'ATCCOM.AC_MODEL_C25C.0.text', 'cj4-wt'],
   ['A321', 'microsoft-a321\\presets\\inibuilds\\a21n\\config', 'ATCCOM.AC_MODEL_A20N.0.text', 'a321-ini'],
   ['B787 10 Orbit Livery', 'Asobo_B787_10', 'ATCCOM.AC_MODEL_B78X.0.text', 'b787-wt'],
