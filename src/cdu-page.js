@@ -18,7 +18,7 @@ export const CDU_PAGE = `<!DOCTYPE html>
   :root { --bezel:#2b2d30; --key:#3a3d41; --key-hi:#4a4e53; --lbl:#e8e8e8; --scr:#05070a; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; }
   html,body { margin:0; height:100%; background:#111; color:var(--lbl); font-family:-apple-system,Helvetica,Arial,sans-serif; touch-action:manipulation; overflow:hidden; }
-  #cdu { height:100%; max-width:820px; margin:0 auto; padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom));
+  #cdu { height:100%; max-width:820px; margin:0 auto; padding:0 10px max(8px,env(safe-area-inset-bottom));   /* the bar covers the top edge */
          display:flex; flex-direction:column; gap:1.2svh; background:var(--bezel); }
   /* Screen area ~20 % smaller so that the keys have room to grow. */
   #top { display:grid; grid-template-columns:9% 1fr 9%; gap:1.5%; flex:0 0 auto; width:80%; margin:0 auto; }
@@ -79,7 +79,7 @@ export const CDU_PAGE = `<!DOCTYPE html>
   /* The product bar at the top (all aircraft here; Select and Hide only for the video aircraft, iniBuilds), following the iCDU-Select-Hide-A5 prototype (2026-12-21): the logo
      "iCDU", Select and Hide as icon buttons and the connection on the right. The colour shows the state (white = off,
      teal = on), the icon shows what the next press does. */
-  #prodbar { display:flex; flex:0 0 auto; align-items:center; gap:8px; padding:10px 12px; margin:0 -10px 8px; border-bottom:2px solid #34393e; background:#0b0e11; }
+  #prodbar { display:flex; flex:0 0 auto; align-items:center; gap:8px; padding:calc(10px + env(safe-area-inset-top)) 12px 10px; margin:0 -10px 8px; border-bottom:2px solid #34393e; background:#0b0e11; }
   #cdu:not(.video) #lockbtn, #cdu:not(.video) #hidebtn { display:none; }
   #prodbar .logo { height:18px; width:auto; margin-right:12px; flex-shrink:0; display:block; }
   #prodbar button { touch-action:manipulation; cursor:pointer; background:#252b32; border:1px solid #515b63; border-radius:6px; color:#e2e7ec;
@@ -97,8 +97,9 @@ export const CDU_PAGE = `<!DOCTYPE html>
   @media (max-width:700px) { #prodbar.off #conn3 { display:none; } #prodbar.off #offbtn { margin-left:auto; } }
   @media (max-width:430px) { #prodbar #offbtn { flex-direction:column; justify-content:center; gap:5px; padding:0 7px; font-size:9px; letter-spacing:0; } #prodbar #offbtn b { font-size:12px; } }
   #conn3 { margin-left:auto; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; color:#aeb8bf; text-align:right; }
-  @media (max-width:430px) { #prodbar { padding:9px 7px; } #prodbar .logo { margin-right:0; } #conn3 { font-size:11px; } }
+  @media (max-width:430px) { #prodbar { padding:calc(9px + env(safe-area-inset-top)) 7px 9px; } #prodbar .logo { margin-right:0; } #conn3 { font-size:11px; } }
   button.num { font-size:clamp(16px,3.2svh,32px); font-weight:500; border-radius:50%; aspect-ratio:1; justify-self:center; height:100%; max-width:100%; }
+  button.num[data-key="PLUSMINUS"] { font-size:clamp(14px,2.6svh,27px); white-space:nowrap; }   /* +/- fits in the round key */
 ${TRISTAR_CSS}
 ${BOEING_CSS}
 ${A380_CSS}
@@ -256,19 +257,19 @@ ${BOEING_HTML}
     l1011: function () {},
     // No profile for the aircraft: no keys, the screen says INOP.
     none: function () {},
-    // As on the A320 MCDU: AIRPORT and the arrows above the digits, OVFY next to CLR.
+    // As on the A320 MCDU, but AIRPORT fills the free place after DATA so that the letters and digits get a taller keypad.
+    // minmax(0,...): the text in a key (+/-, the ringed letters) must not make its row taller than the others on an iPad.
     airbus: function () {
-      keys.style.gridTemplateRows = 'repeat(9,1fr)';
-      [['DIR','DIR'],['PROG','PROG'],['PERF','PERF'],['INIT','INIT'],['DATA','DATA']]
+      keys.style.gridTemplateRows = 'repeat(2,minmax(0,.85fr)) repeat(6,minmax(0,1fr))';
+      [['DIR','DIR'],['PROG','PROG'],['PERF','PERF'],['INIT','INIT'],['DATA','DATA'],['AIRPORT','AIR PORT']]
         .forEach(function (k, i) { place(k[0], k[1], 'fn', 1, 1 + 3 * i, 3); });
       [['FPLN','F-PLN'],['RADNAV','RAD NAV'],['FUEL','FUEL PRED'],['SEC','SEC F-PLN'],['ATC','ATC COMM'],['MENU','MCDU MENU']]
         .forEach(function (k, i) { place(k[0], k[1], 'fn', 2, 1 + 3 * i, 3); });
-      place('AIRPORT', 'AIR PORT', 'fn', 3, 1, 3);
-      place('PREV', '←', 'fn arrow', 4, 1, 3); place('UP', '↑', 'fn arrow', 4, 4, 3);
-      place('NEXT', '→', 'fn arrow', 5, 1, 3); place('DOWN', '↓', 'fn arrow', 5, 4, 3);
-      letters(4, ['DIV','/'], ['SP','SP'], ['OVFY','OVFY'], ['CLR','CLR']);
+      place('PREV', '←', 'fn arrow', 3, 1, 3); place('UP', '↑', 'fn arrow', 3, 4, 3);
+      place('NEXT', '→', 'fn arrow', 4, 1, 3); place('DOWN', '↓', 'fn arrow', 4, 4, 3);
+      letters(3, ['DIV','/'], ['SP','SP'], ['OVFY','OVFY'], ['CLR','CLR']);
       keys.querySelector('[data-key="OVFY"]').className = 'fn';   // smaller text, as in the aircraft
-      digits(6);
+      digits(5);
     }
   };
   // A-Y in five columns (8-17) from row first, last row Z + four of its own.
