@@ -3,7 +3,7 @@
 </p>
 
 <h3 align="center">
-  <a href="https://github.com/TrakDah/iCDU/releases/download/v1.0.0-beta.5/MSFS-CDU-1.0.0-beta.5-0d1f888.zip">Download iCDU for Windows · 1.0.0-beta.5 · ZIP</a>
+  <a href="https://github.com/TrakDah/iCDU/releases/download/v1.0.0-beta.5/MSFS-CDU-1.0.0-beta.5-23eddae.zip">Download iCDU for Windows · 1.0.0-beta.5 · ZIP</a>
 </h3>
 
 <p align="center">
@@ -25,7 +25,7 @@ Install iCDU on your Windows sim PC. On your tablet or laptop, all you need is a
 >
 > Before installing, read the [disclaimer](DISCLAIMER.md) and [compatibility notes](docs/GLOBAL-OVERRIDES.md). The Community package overrides two shared simulator scripts. This can affect other add-ons even when you fly a different aircraft.
 
-1. **On your PC**, close MSFS. Extract the entire [Windows ZIP](https://github.com/TrakDah/iCDU/releases/download/v1.0.0-beta.5/MSFS-CDU-1.0.0-beta.5-0d1f888.zip) into an empty folder and run `Install.cmd`.
+1. **On your PC**, close MSFS. Extract the entire [Windows ZIP](https://github.com/TrakDah/iCDU/releases/download/v1.0.0-beta.5/MSFS-CDU-1.0.0-beta.5-23eddae.zip) into an empty folder and run `Install.cmd`.
 2. **Choose a folder and startup mode.** Press Enter at each prompt to accept the defaults. Review the proposed changes, then type **Y** to install. Keep the address the installer shows you.
 3. **Start MSFS** and load a [supported aircraft](#supported-aircraft). If you opted out of automatic start, run `Start-iCDU.cmd` from your installation folder.
 4. **On your tablet**, open the address in your browser, including `:8095`. For a **Pop-out** aircraft, hold <kbd>Right Alt</kbd> and left-click the captain’s MCDU screen in the cockpit. Leave that window open.
