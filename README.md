@@ -7,6 +7,7 @@
 </h3>
 
 <p align="center">
+  <a href="https://flightsim.to/addon/123088/title-icdu-open-source-tablet-cdu-mcdu-for-msfs-2024">Also on Flightsim.to</a> ·
   <a href="https://github.com/TrakDah/iCDU/releases/tag/v1.0.0-beta.5">Release notes &amp; checksums</a> ·
   <a href="#get-flying">Quick start</a> ·
   <a href="#supported-aircraft">Aircraft</a> ·
