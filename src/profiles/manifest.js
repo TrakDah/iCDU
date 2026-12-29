@@ -13,8 +13,9 @@ import { sha256 } from './loader.js';
 export const OFFICIAL_STATUS = {
   'a320-ini': 'verified', 'a321-ini': 'verified', 'a330-ini': 'verified', 'a310-ini': 'verified',
   'b737-wt': 'verified', 'b747-wt': 'verified', 'b787-wt': 'verified', 'cj4-wt': 'verified', 'fbw-a32nx': 'verified',
+  'pmdg-777': 'verified',   // in the 777-200LR (2026-12-29)
   'fbw-a380x': 'candidate',
-  'l1011-ini': 'experimental', 'pmdg-737': 'experimental', 'pmdg-777': 'experimental',
+  'l1011-ini': 'experimental', 'pmdg-737': 'experimental',
 };
 
 export function buildManifest(profilesDir, fs = nodeFs) {

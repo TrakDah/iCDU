@@ -25,7 +25,7 @@ test('PMDG: the SimObject folder decides, also when the title says nothing about
   assert.equal(profileFor('737 Max 8 Passengers', { aircraftLoaded: P('asobo_b737max\\presets\\asobo\\b737max8_passengers\\config') })?.id, 'b737-wt');
   assert.equal(profileFor('737-800', { aircraftLoaded: P('OTHER 737-800') }), undefined);
   assert.equal(ng().status, 'experimental');
-  assert.equal(b777().status, 'experimental');
+  assert.equal(b777().status, 'verified');
 });
 
 test('Profiles: a simObject may end with *, but not be so short that it matches almost everything', () => {

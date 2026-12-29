@@ -3,7 +3,8 @@
 //  - The screen: PMDG publishes it as a client data area, 24 columns x 14 rows, 3 bytes per cell (symbol, colour, flags),
 //    column by column, then one byte that is 1 when the CDU has power. The user turns it on in PMDG's options file.
 //  - The keys: PMDG's event number as the parameter of ROTOR_BRAKE: number * 100 + mouse action (1 = press, 4 = release).
-// EXPERIMENTAL: written without access to the aircraft. The numbers and the layout are interface facts, compared between
+// Written without access to the aircraft; the 777 is verified in the 777-200LR (2026-12-29), the 737 is not tried.
+// The numbers and the layout are interface facts, compared between
 // independent published implementations (sources in docs/pmdg.md). No PMDG file is included here.
 import { ClientDataPeriod, ClientDataRequestFlag, EventFlag, SimConnectConstants } from 'node-simconnect';
 

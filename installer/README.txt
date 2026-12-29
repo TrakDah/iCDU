@@ -24,7 +24,8 @@ supported aircraft works. Each aircraft has a profile; the Profiles page shows w
   iniBuilds A321LR                                video    verified
   iniBuilds A330                                  video    verified
   iniBuilds L-1011 TriStar (INS 1 + captain's PMS) text    experimental
-  PMDG 737 and 777 (needs a setting, see below)   text     experimental, not tried in the sim
+  PMDG 777-200LR (needs a setting, see below)     text     verified
+  PMDG 737 and other 777s (same setting)          text     experimental, not tried in the sim
 
 "text": the Community package reads the CDU text inside the sim and sends it to iCDU, which draws it.
 "video": the aircraft does not share its MCDU text, so iCDU films the popped-out MCDU window (see below).

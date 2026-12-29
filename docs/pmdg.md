@@ -1,15 +1,20 @@
-# PMDG 737 and 777 (experimental)
+# PMDG 737 and 777
 
 iCDU has profiles for the PMDG 737 NG (`pmdg-737`) and the PMDG 777 (`pmdg-777`). They show the captain's CDU as text.
 
-**Nobody has tried them in the simulator with iCDU yet.** They were written without the aircraft and tested against pretend
-data only. If you own one, please [tell us what works](https://github.com/TrakDah/iCDU/issues).
+| Aircraft | Status |
+|---|---|
+| 777-200LR | **Verified** in MSFS 2024 (2026-12-29): recognised, with screen and keys |
+| Other 777 variants | Same profile as the 777-200LR, not yet tried |
+| 737 | Experimental: written without the aircraft and tested against pretend data only |
+
+If you own one that has not been tried, please [tell us what works](https://github.com/TrakDah/iCDU/issues).
 
 ## Turn on the CDU screen
 
 PMDG does not send the CDU screen until you ask for it. iCDU does not change PMDG's files; you do it once per aircraft.
 
-1. Close the simulator and make a copy of the options file.
+1. Make a copy of the options file.
 2. Open `737_Options.ini` or `777_Options.ini`. It is in the aircraft's `work` folder. In MSFS 2024:
    - Microsoft Store: `%LOCALAPPDATA%\Packages\Microsoft.Limitless_8wekyb3d8bbwe\LocalState\WASM\MSFS2024\pmdg-aircraft-<type>\work\`
    - Steam: `%APPDATA%\Microsoft Flight Simulator 2024\WASM\MSFS2024\pmdg-aircraft-<type>\work\`
@@ -24,18 +29,18 @@ PMDG does not send the CDU screen until you ask for it. iCDU does not change PMD
    EnableCDUBroadcast.0=1
 
    ```
-4. Start the simulator and load the aircraft.
+4. Load the aircraft again. On the 777-200LR this was enough; if the screen stays empty, restart the simulator.
 
 `EnableCDUBroadcast.0` is the captain's screen. `EnableDataBroadcast` is only used for the lamp on EXEC.
 
-## What to check
+## What to check on an aircraft that has not been tried
 
 - **The aircraft is recognised:** the top bar says *Connected: PMDG 737* or *PMDG 777*. If not, send the SimObject name shown
   on the Profiles page.
 - **The screen** matches the cockpit: text, colours, small text, arrows and the boxes for required entries.
 - **Every key**, especially FMC COMM on the 777. Hold CLR to see whether it clears the whole line.
 - **The EXEC lamp** follows the cockpit. This is the least certain part.
-- **No power:** a cold and dark aircraft should say *CDU has no power*.
+- **No power:** a cold and dark aircraft should say *CDU has no power*. iCDU can say the same when the two settings are missing.
 - **Changing aircraft** to another one and back, in the same session.
 
 The log (`logs\msfs-cdu.log`) says `CDU: first screen from sim` when the screen arrives, or that no CDU screen has come.
