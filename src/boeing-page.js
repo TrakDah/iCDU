@@ -104,7 +104,7 @@ export const BOEING_HTML = String.raw`
 <button data-profile="787" aria-label="787, portrait and landscape"><span>787</span><svg viewBox="0 0 40 36" width="16" height="14" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 <rect x="3" y="12" width="30" height="21" rx="3"/><path d="M29 20v5M12 8V5a2 2 0 012-2h10M30 3q7 2 7 11m-4-4 4 5 2-6"/>
 </svg></button>
-<span id="conn2"></span>
+<span id="conn2"></span><button class="offbtn2"></button>
 <a class="proflink" href="/profiles" aria-label="Aircraft profiles (settings)" title="Aircraft profiles"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g fill="currentColor"><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(0 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(45 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(90 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(135 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(180 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(225 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(270 12 12)"/><rect x="10.4" y="1.6" width="3.2" height="4.6" rx=".6" transform="rotate(315 12 12)"/></g><circle cx="12" cy="12" r="5.6" fill="none" stroke="currentColor" stroke-width="3.4"/></svg></a>
 </nav>
 <section id="panel" aria-label="Boeing CDU">

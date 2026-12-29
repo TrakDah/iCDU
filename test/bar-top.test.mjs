@@ -14,14 +14,15 @@ function first(panel, open, next) {
 }
 
 test('Bar: at the top on every layout, with the connection and the gear', () => {
-  for (const [panel, bar, next, conn] of [
-    ['<div id="cdu"', '<nav id="prodbar"', '<div id="top"', 'id="conn3"'],
-    ['<div id="boeing"', '<nav id="base"', '<section id="panel"', 'id="conn2"'],
-    ['<div id="tristar"', '<footer', '<section id="tins"', 'id="feedback"'],
+  for (const [panel, bar, next, conn, off] of [
+    ['<div id="cdu"', '<nav id="prodbar"', '<div id="top"', 'id="conn3"', 'id="offbtn"'],
+    ['<div id="boeing"', '<nav id="base"', '<section id="panel"', 'id="conn2"', 'class="offbtn2"'],
+    ['<div id="tristar"', '<footer', '<section id="tins"', 'id="feedback"', 'class="offbtn2"'],
   ]) {
     const html = first(panel, bar, next);
     assert.ok(html.includes(conn), `${bar}: ${conn}`);
     assert.ok(html.includes('href="/profiles"'), `${bar}: gear`);
+    assert.ok(html.includes(off), `${bar}: the button for windows off screen`);
   }
 });
 

@@ -99,7 +99,7 @@ export function startCduServer({ sim, log, profile, profiles = null, video, popo
       popout: screenType === 'video' && !!popout?.hwnd,   // a popped-out window is being followed: Hide/Reveal can be pressed
       hidePopout: !!popout?.hide,
       lockPopout: !!popout?.locked,
-      offscreen: screenType === 'video' ? popout?.offscreen?.length ?? 0 : 0,   // popouts outside every screen: the page offers to fetch them
+      offscreen: popout?.offscreen?.length ?? 0,   // popouts outside every screen, on any aircraft: the page offers to fetch them
     };
   };
   const push = (event, data) => {

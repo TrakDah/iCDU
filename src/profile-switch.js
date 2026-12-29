@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The active profile and the popout watch that follows it (docs/architecture.md 8.1). Separate from main.js so that it can be
 // tested without SimConnect or PowerShell.
+import { ANY_POPOUT } from './profiles/registry.js';
 
 /**
  * @param {{ profiles: { select: (id: any) => any }, keeper: { watch: (title: string|null, size?: any, popout?: any) => void }, log: any }} o
@@ -17,7 +18,9 @@ export function createProfileSwitch({ profiles, keeper, log, video = null }) {
       // The watch is always brought in line with the profile, also when the profile is unchanged: WindowKeeper.watch does
       // nothing when it already watches that title, and starts it again if it was stopped (GH3 review, point 2).
       video?.configure({ width: p?.popout?.videoWidth, followSize: !!p?.touch });
-      keeper.watch(p?.screen === 'video' ? p.window : null, p?.popoutSize, p?.popout);
+      // Every other aircraft (text screen, or no profile): only popouts outside every screen are reported.
+      if (p?.screen === 'video') keeper.watch(p.window, p.popoutSize, p.popout);
+      else keeper.watch(null, undefined, ANY_POPOUT);
       if (p?.id === current?.id && p?.fingerprint === current?.fingerprint) { current = p; return; }
       const before = current;
       current = p;

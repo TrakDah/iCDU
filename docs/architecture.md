@@ -647,7 +647,8 @@ no native module.
 - **Only the window the user chose is ever touched.** Unlocked, iCDU follows the most recently popped-out candidate
   (a window of the popout type, 9) and never moves or resizes it. No other popout is ever moved, restored or resized
   automatically. A popout outside every screen (MSFS may open a new one where the hidden one is) is reported on the
-  iPad in amber, and is put on the main screen only when the user taps it.
+  iPad in amber, and is put on the main screen only when the user taps it. This works on every aircraft: where the
+  screen is text, or there is no profile, iCDU follows no window but still reports the ones outside every screen.
 - **Select** binds the capture to the current window and gives it the MCDU's own size (the position is kept), so the
   image has no black borders. **Unselect** gives it back its earlier size and follows the next popout that opens.
 - **Hide** parks the selected window off screen (and selects it); **Reveal** puts it back where it was. Windows Graphics

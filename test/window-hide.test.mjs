@@ -91,6 +91,21 @@ test('Off screen, live: a popout with another title is found and brought back to
   for (const r of await w.done) assert.equal(r.x >= 0 && r.y >= 0, Number(r.hwnd) !== hwnds[2], `${r.hwnd} at ${r.x},${r.y}`);
 });
 
+test('Off screen, live: without a title nothing is followed, but popouts outside every screen are reported and fetched', win32, async () => {
+  const w = fakeWindows(0, { wait: 12, more: [['PFD', true], ['not a popout', false]] }), hwnds = (await w.ready).map(Number);
+  assert.equal(hwnds.length, 2);
+  const k = new WindowKeeper({ log, onChange() {} });
+  try {
+    k.watch(null, undefined, { className: CLS, owned: true, processes: ['powershell'] });
+    assert.ok(await until(() => k.offscreen.length), 'reported');
+    assert.deepEqual(k.offscreen, [hwnds[0]]);
+    assert.equal(k.hwnd, null, 'not followed');
+    assert.equal(k.setHide(true), false); assert.equal(k.setLock(true), false);
+    assert.equal(k.showOffscreen(), true);
+  } finally { k.stop(); }
+  for (const r of await w.done) assert.equal(r.x >= 0 && r.y >= 0, Number(r.hwnd) === hwnds[0], `${r.hwnd} at ${r.x},${r.y}`);
+});
+
 test('Restore: a position without a size keeps the window\'s size', () => {
   const s = restoreScript({ title: 'W', hwnd: 7, rect: { x: 500, y: 400 } });
   assert.match(s, /GetWindowRect/); assert.match(s, /@\(500, 400, \$rw, \$rh\)/); assert.doesNotMatch(s, /undefined|NaN/);

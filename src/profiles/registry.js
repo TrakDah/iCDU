@@ -50,4 +50,7 @@ export const POPOUTS = {
   'fbw-a380x-mfd': { className: 'AceApp', title: 'A380X_MFD', owned: true, processes: ['FlightSimulator2024', 'FlightSimulator'], videoWidth: 1646 },
 };
 
+/** Any popout of the simulator: watched on aircraft without a video screen, only to report one outside every screen. */
+export const ANY_POPOUT = { className: 'AceApp', owned: true, processes: ['FlightSimulator2024', 'FlightSimulator'] };
+
 export const SCHEMA_MAJOR = 1;

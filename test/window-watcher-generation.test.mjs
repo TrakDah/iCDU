@@ -55,8 +55,10 @@ test('A310 reconnects once and A310 to 747 to A310 resets the selection', t => {
   active.apply(b747);
   assert.equal(active.current.id, 'b747-wt');
   assert.equal(keeper.title, null);
+  assert.equal(processes.length, 3, 'the text aircraft only watches for popouts outside the screens');
   active.apply(a310);
-  assert.equal(processes.length, 3);
+  assert.ok(processes[2].killed);
+  assert.equal(processes.length, 4);
 });
 
 test('queued stdout from a stopped watcher cannot reactivate video for a text aircraft', t => {

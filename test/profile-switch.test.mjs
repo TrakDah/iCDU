@@ -15,7 +15,7 @@ const stable = { title: 'iniBuilds A310', simObject: 'a310-300', stable: true };
 function setup() {
   const starts = [], handles = [];
   class TestKeeper extends WindowKeeper {
-    start() { starts.push(this.title); this.proc = { kill() {} }; }
+    start() { starts.push(this.title ?? 'offscreen only'); this.proc = { kill() {} }; }
     restoreHidden() {} restoreSize() {}
   }
   const keeper = new TestKeeper({ log, onChange() {}, onHandle: (h) => handles.push(h) });
@@ -41,13 +41,22 @@ for (const reason of ['close', 'error']) {
   });
 }
 
-test('profile switch: a text aircraft after the interruption watches nothing', () => {
+test('profile switch: a text aircraft, or one without a profile, only reports popouts outside the screens', () => {
   const { keeper, active, starts } = setup();
   active.apply(stable); active.lost();
   active.apply({ title: 'B747-8i', stable: true });
   assert.equal(keeper.title, null);
-  assert.deepEqual(starts, ['WASMINSTRUMENT']);
+  assert.deepEqual(starts, ['WASMINSTRUMENT', 'offscreen only']);
   assert.equal(active.current.id, 'b747-wt');
+  active.apply({ title: 'B747-8i', stable: true });
+  assert.equal(starts.length, 2, 'not started again for the same aircraft');
+  active.apply(stable);
+  assert.deepEqual(starts.slice(2), ['WASMINSTRUMENT']);
+  active.apply(null);
+  assert.equal(active.current, undefined);
+  assert.deepEqual(starts.slice(3), ['offscreen only']);
+  active.lost();
+  assert.equal(keeper.proc, null, 'nothing is watched without the simulator');
 });
 
 test('profile switch: quit stops the watch; reloading the same profile does not restart it', () => {

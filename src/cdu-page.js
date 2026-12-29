@@ -90,7 +90,13 @@ export const CDU_PAGE = `<!DOCTYPE html>
   #prodbar button:focus-visible { outline:2px solid #fff; }
   #prodbar button[data-active=true] { color:#87eeee; background:#173c42; border-color:#55cacc; }
   #prodbar button:disabled { opacity:.4; }
-  /* Amber button in the bar (design 2026-12-22), only when a popout is outside the computer's screens. */
+  /* Amber button in the bar (design 2026-12-22), only when a popout is outside the computer's screens. The Boeing and
+     TriStar panels have a bar of their own: there it takes the place of the connection text, in two lines. */
+  .offbtn2 { display:none !important; }
+  .off .offbtn2 { display:flex !important; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:0 !important; height:46px; margin-left:auto; padding:0 8px !important; border-radius:6px; background:#1f1608 !important; border:1px solid #b87412 !important; color:#ffb000 !important; box-shadow:none; font:400 11px/1 Menlo,Consolas,"Courier New",monospace !important; white-space:nowrap; cursor:pointer; touch-action:manipulation; }
+  .offbtn2 b { margin:0 !important; font-size:13px !important; font-weight:700; color:#ffb000 !important; letter-spacing:0 !important; }
+  .off #conn2, .off #feedback { display:none; }
+  #boeing .off .proflink, #tristar .off .proflink { margin-left:0; }
   #prodbar #offbtn { display:none; flex-shrink:0; width:auto; padding:0 12px; align-items:center; gap:12px; background:#1f1608; border:1px solid #b87412; color:#ffb000; box-shadow:none; font:400 12px/1 Menlo,Consolas,"Courier New",monospace; letter-spacing:.05em; white-space:nowrap; }
   #prodbar #offbtn b { font-size:16px; font-weight:700; }
   #prodbar.off #offbtn { display:flex; }
@@ -150,12 +156,15 @@ ${BOEING_HTML}
   lockbtn.onclick = function () { lockbtn.disabled = true; popout('lock=' + (locked ? '0' : '1')); };
   hidebtn.onclick = function () { hidebtn.disabled = true; popout('hide=' + (hidden ? '0' : '1')); };
   // MSFS can open a new popout where the hidden MCDU is, outside every screen. Nothing is moved until the button is tapped.
-  var prodbar = document.getElementById('prodbar'), offbtn = document.getElementById('offbtn');
+  // One button in each bar: the common one, Boeing's and the TriStar's.
+  var offbtns = [].slice.call(document.querySelectorAll('#offbtn, .offbtn2'));
   function setOff(n) {
-    prodbar.classList.toggle('off', n > 0);
-    offbtn.innerHTML = '<span>' + (n > 1 ? n + ' WINDOWS' : 'WINDOW') + ' OFF SCREEN</span><b>SHOW ON PC ›</b>';
+    offbtns.forEach(function (b) {
+      b.parentNode.classList.toggle('off', n > 0);
+      b.innerHTML = '<span>' + (n > 1 ? n + ' WINDOWS' : 'WINDOW') + ' OFF SCREEN</span><b>SHOW ON PC ›</b>';
+    });
   }
-  offbtn.onclick = function () { setOff(0); popout('show=1'); };
+  offbtns.forEach(function (b) { b.onclick = function () { setOff(0); popout('show=1'); }; });
   function setConn(t) { conn3.textContent = t; if (window.TriStar) window.TriStar.status(t); if (window.BoeingCDU) window.BoeingCDU.status(t); }
   function btn(parent, key, label, cls) {
     var b = document.createElement('button');

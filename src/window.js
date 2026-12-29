@@ -14,6 +14,7 @@ export const PARK_SIZE = { w: 680, h: 640 };
  * A330: MCDU and PFD had the same title, class and style], so the user chooses with Lock on the iPad.
  *  - mode 'latest' (unlocked): follow the most recently popped-out candidate; if it closes, the latest remaining one is followed.
  *  - mode 'lock': only the window cur; all others are ignored. If it closes, "lost:N" is written and nothing else is captured.
+ *  - no title (aircraft whose screen is text): follow nothing, only report the popouts outside every screen.
  *  - mode 'wait' (after a locked window closed): capture no existing window, only a new popout.
  * hide (only with lock): park the window off screen. Without hide no window is touched (instruments on external screens).
  * Writes "hwnd:N" (0 = none), "orig:x,y,w,h" (outer size before parking), "x,y,w,h" (the client area) and "none", and
@@ -60,7 +61,7 @@ $hide = $${hide && mode === 'lock' ? 'true' : 'false'}
 $known = @(); $first = $true; $cur = [int64]${Number(cur) || 0}; $sent = -1; $last = ''; $parked = 0; $offSent = ''; $offBefore = @()
 while ($true) {
   $now = @(); $p = [IntPtr]::Zero
-  do { $p = [MsfsCduWin]::FindWindowEx([IntPtr]::Zero, $p, ${q(className)}, ${q(title)}); if ($p -ne [IntPtr]::Zero -and (Test-Popout $p)) { $now += [int64]$p } } while ($p -ne [IntPtr]::Zero)
+  ${title ? `do { $p = [MsfsCduWin]::FindWindowEx([IntPtr]::Zero, $p, ${q(className)}, ${q(title)}); if ($p -ne [IntPtr]::Zero -and (Test-Popout $p)) { $now += [int64]$p } } while ($p -ne [IntPtr]::Zero)` : '# no title: nothing is followed'}
   # FindWindowEx goes from the top of the z-order down, so reversed the window opened or used last comes last, as in $known.
   # Without this the oldest popout was followed when several were already open at the start.
   [array]::Reverse($now)
@@ -230,6 +231,7 @@ export class WindowKeeper {
   constructor({ log, onChange, onHandle = () => {}, onResized = () => {} }) {
     this.log = log; this.onChange = onChange; this.onHandle = onHandle; this.onResized = onResized;
     this.proc = null; this.title = null; this.hwnd = null;
+    this.reportOnly = false;   // no window is followed, but popouts outside every screen are still reported
     // Where the user has the window ({x,y} from the watcher, {x,y,w,h} once parked); never the parked position.
     this.home = null; this.restarted = false;
     this.mode = 'latest'; this.locked = false; this.hide = false;
@@ -238,16 +240,20 @@ export class WindowKeeper {
   }
 
   /** Window title to watch (exact), or null to stop. New aircraft or new session: everything is reset. */
-  /** popout: the popout type from the profile ({ className, owned, processes }); without it all windows with the title are captured. */
+  /** popout: the popout type from the profile ({ className, owned, processes }); without it all windows with the title are captured.
+   * title null with a popout type: no window is followed, only those outside every screen are reported. */
   watch(title, size = MCDU_SIZE, popout = null) {
     this.size = size || MCDU_SIZE;
     this.popout = popout;
-    if (title === this.title) return;
+    const reportOnly = !title && !!popout;
+    if (title === this.title && reportOnly === this.reportOnly) return;
     this.stop(); this.restoreHidden(); this.restoreSize();
-    this.title = title; this.setHandle(null); this.home = null; this.preSelect = null;
+    this.title = title; this.reportOnly = reportOnly; this.setHandle(null); this.home = null; this.preSelect = null;
     this.mode = 'latest'; this.locked = false; this.hide = false;
-    if (title) this.start();
+    if (this.watching) this.start();
   }
+
+  get watching() { return !!this.title || this.reportOnly; }
 
   start() {
     const pt = this.popout ?? {};
@@ -275,7 +281,7 @@ export class WindowKeeper {
       this.proc = null;
       this.log.warn(`Window: watcher exited (${code}) ${err.trim().split('\n').pop() ?? ''}`);
       this.watcherRestarted();
-      this.retry = setTimeout(() => { if (!this.proc && this.title) this.start(); }, 10000);
+      this.retry = setTimeout(() => { if (!this.proc && this.watching) this.start(); }, 10000);
     });
   }
 
@@ -304,7 +310,7 @@ export class WindowKeeper {
 
   stop() { clearTimeout(this.retry); this.offscreen = []; const p = this.proc; this.proc = null; if (p) p.kill(); }
 
-  restart() { this.stop(); if (this.title) this.start(); }
+  restart() { this.stop(); if (this.watching) this.start(); }
 
   setHandle(hwnd) {
     if (hwnd === this.hwnd) return;
@@ -390,7 +396,7 @@ export class WindowKeeper {
    * window that is hidden with Hide. */
   showOffscreen() {
     const hwnds = this.offscreen.filter((h) => !(this.hide && h === this.hwnd));
-    if (!hwnds.length || !this.title) return false;
+    if (!hwnds.length || !this.watching) return false;
     const out = runPowerShellSync(showScript({ className: this.popout?.className, hwnds }));
     this.offscreen = [];   // the watcher reports again if any of them is still outside
     this.log.info(`Window: show on computer ${hwnds.join(', ')} -> ${out}`);
